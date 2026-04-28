@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>대시보드 — Page Builder</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root { --primary: #667eea; --secondary: #764ba2; }
+        body { background: #f8f9fa; }
+        .navbar { background: linear-gradient(135deg, var(--primary), var(--secondary)) !important; }
+        .page-card { border: none; border-radius: 12px; box-shadow: 0 2px 15px rgba(0,0,0,0.08); transition: transform 0.2s, box-shadow 0.2s; overflow: hidden; }
+        .page-card:hover { transform: translateY(-4px); box-shadow: 0 8px 30px rgba(0,0,0,0.15); }
+        .page-preview { width: 100%; height: 160px; border: none; pointer-events: none; transform: scale(0.5); transform-origin: top left; width: 200%; height: 320px; }
+        .preview-container { height: 160px; overflow: hidden; position: relative; background: #fff; border-bottom: 1px solid #eee; }
+        .page-card .card-body { padding: 12px 16px; }
+        .file-card { border: none; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+        .btn-new { background: linear-gradient(135deg, var(--primary), var(--secondary)); border: none; border-radius: 10px; }
+        .section-title { font-weight: 700; color: #333; border-left: 4px solid var(--primary); padding-left: 12px; }
+        .badge-excel { background: #217346; }
+        .badge-ppt { background: #d24726; }
+        .empty-state { text-align: center; padding: 60px 20px; color: #aaa; }
+        .empty-state i { font-size: 4rem; margin-bottom: 16px; }
+        .url-badge { font-size: 0.72rem; cursor: pointer; }
+        .project-card { border: none; border-radius: 12px; box-shadow: 0 2px 15px rgba(0,0,0,0.08); transition: transform 0.2s, box-shadow 0.2s; }
+        .project-card:hover { transform: translateY(-4px); box-shadow: 0 8px 30px rgba(0,0,0,0.15); }
+        .project-card .card-header { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: #fff; border-radius: 12px 12px 0 0 !important; padding: 14px 16px; }
+        .page-chip { display: inline-block; background: #f0f0f7; border-radius: 6px; padding: 2px 10px; font-size: 0.78rem; color: #555; margin: 2px; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark py-2 px-4">
+    <a class="navbar-brand fw-bold" href="/dashboard">
+        <i class="fas fa-magic me-2"></i>Page Builder
+    </a>
+    <div class="d-flex align-items-center gap-3">
+        <span class="text-white opacity-75"><i class="fas fa-user me-1"></i>{{ username }}</span>
+        <button class="btn btn-warning btn-sm fw-bold" onclick="createProject()"><i class="fas fa-folder-plus me-1"></i>새 프로젝트</button>
+        <a href="/docs" class="btn btn-outline-light btn-sm"><i class="fas fa-book me-1"></i>문서</a>
+        <a href="/logout" class="btn btn-outline-light btn-sm">로그아웃</a>
+    </div>
+</nav>
+
+<div class="container-fluid px-4 py-4">
+
+    <!-- 프로젝트 목록 -->
+    <div class="row mb-5" id="projectSection">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="section-title mb-0"><i class="fas fa-folder-open me-2"></i>내 프로젝트 <span id="projectCount" class="text-muted fw-normal fs-6"></span></h5>
+                <button class="btn btn-new text-white px-3 py-2 fw-bold" onclick="createProject()">
+                    <i class="fas fa-folder-plus me-2"></i>새 프로젝트
+                </button>
+            </div>
+            <div class="row g-3" id="projectList">
+                <div class="col-12 text-center text-muted py-3" id="projectEmpty" style="display:none">
+                    <i class="fas fa-folder-open fa-2x mb-2" style="color:#ddd"></i>
+                    <p class="mb-0">프로젝트가 없습니다. 여러 페이지를 묶어 관리해 보세요!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 파일 안내 배너 -->
+    {% if files %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card file-card p-3" style="border-left: 4px solid var(--primary);">
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                    <div>
+                        <div class="fw-bold mb-1"><i class="fas fa-paperclip me-2 text-primary"></i>업로드된 참고 파일 ({{ files|length }}개)</div>
+                        <div class="text-muted small">파일은 에디터에서 📎 버튼으로 첨부하여 페이지 생성에 활용하세요.</div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for file in files %}
+                        <span class="badge rounded-pill py-2 px-3 {% if file.file_type == 'EXCEL' %}bg-success{% elif file.file_type == 'IMAGE' %}bg-primary{% else %}bg-danger{% endif %}">
+                            <i class="fas {% if file.file_type == 'EXCEL' %}fa-file-excel{% elif file.file_type == 'IMAGE' %}fa-image{% else %}fa-file-powerpoint{% endif %}"></i>
+                            <span class="ms-1">{{ file.original_filename }}</span>
+                            <span class="ms-2" style="cursor:pointer;opacity:0.7" onclick="deleteFile({{ file.id }})">✕</span>
+                        </span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- 내 페이지 목록 -->
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="section-title mb-0">
+                    <i class="fas fa-th-large me-2"></i>내 페이지 ({{ pages|length }})
+                </h5>
+                <a href="/editor" class="btn btn-new text-white px-3 py-2 fw-bold">
+                    <i class="fas fa-plus me-2"></i>새 페이지
+                </a>
+            </div>
+
+            {% if not pages %}
+            <div class="empty-state">
+                <i class="fas fa-magic d-block" style="color:#ddd"></i>
+                <h5 class="text-muted">아직 만든 페이지가 없어요</h5>
+                <p class="text-muted">채팅으로 원하는 화면을 설명하면 AI가 HTML 페이지를 만들어 드려요!</p>
+            </div>
+            {% else %}
+            <div class="row g-3">
+                {% for page in pages %}
+                <div class="col-md-4 col-lg-3">
+                    <div class="card page-card h-100">
+                        <div class="preview-container">
+                            <iframe class="page-preview" srcdoc="{{ page.html_content | e }}" sandbox="allow-same-origin"></iframe>
+                        </div>
+                        <div class="card-body">
+                            <h6 class="fw-bold mb-1 text-truncate">{{ page.title or '제목 없음' }}</h6>
+                            <div class="text-muted mb-2" style="font-size:0.75rem">
+                                <i class="fas fa-clock me-1"></i>
+                                {% if page.updated_at %}{{ page.updated_at.strftime('%m/%d %H:%M') }}{% endif %}
+                            </div>
+                            <div class="d-flex gap-1 flex-wrap">
+                                <a href="/editor/{{ page.id }}" class="btn btn-sm btn-outline-primary flex-fill">
+                                    <i class="fas fa-edit me-1"></i>수정
+                                </a>
+                                <a href="/page/{{ page.uuid }}" target="_blank" class="btn btn-sm btn-outline-success flex-fill">
+                                    <i class="fas fa-external-link-alt me-1"></i>보기
+                                </a>
+                                <button class="btn btn-sm btn-outline-secondary url-badge"
+                                        data-url="/page/{{ page.uuid }}"
+                                        onclick="copyUrl(this)" title="URL 복사">
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger"
+                                        onclick="deletePage({{ page.id }})"
+                                        title="삭제">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Toast -->
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index:9999">
+    <div id="toast" class="toast align-items-center text-white border-0" role="alert">
+        <div class="d-flex">
+            <div class="toast-body" id="toastMsg">완료</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+function showToast(msg, type = 'success') {
+    const toast = document.getElementById('toast');
+    toast.className = `toast align-items-center text-white border-0 bg-${type}`;
+    document.getElementById('toastMsg').textContent = msg;
+    new bootstrap.Toast(toast, {delay: 3000}).show();
+}
+
+function copyUrl(btn) {
+    const url = window.location.origin + btn.dataset.url;
+    navigator.clipboard.writeText(url).then(() => showToast('URL이 복사되었습니다!'));
+}
+
+function deletePage(id) {
+    if (!confirm('이 페이지를 삭제하시겠습니까?')) return;
+    fetch(`/api/pages/${id}`, {method: 'DELETE'})
+        .then(r => r.json())
+        .then(() => { showToast('페이지가 삭제되었습니다.'); setTimeout(() => location.reload(), 1000); })
+        .catch(() => showToast('삭제 중 오류가 발생했습니다.', 'danger'));
+}
+
+function deleteFile(id) {
+    if (!confirm('이 파일을 삭제하시겠습니까?')) return;
+    fetch(`/api/files/${id}`, {method: 'DELETE'})
+        .then(r => r.json())
+        .then(() => { showToast('파일이 삭제되었습니다.'); setTimeout(() => location.reload(), 1000); })
+        .catch(() => showToast('삭제 중 오류가 발생했습니다.', 'danger'));
+}
+
+function loadProjects() {
+    fetch('/api/projects')
+        .then(r => r.json())
+        .then(projects => {
+            const list = document.getElementById('projectList');
+            const empty = document.getElementById('projectEmpty');
+            const count = document.getElementById('projectCount');
+            count.textContent = projects.length ? `(${projects.length})` : '';
+            [...list.children].forEach(c => { if (c.id !== 'projectEmpty') c.remove(); });
+            if (projects.length === 0) { empty.style.display = ''; return; }
+            empty.style.display = 'none';
+            projects.forEach(p => list.appendChild(buildProjectCard(p)));
+        });
+}
+
+function buildProjectCard(p) {
+    const col = document.createElement('div');
+    col.className = 'col-md-4 col-lg-3';
+    const pageChips = (p.pages || []).map(pg =>
+        `<span class="page-chip"><i class="fas fa-file-alt me-1"></i>${pg.page_name || pg.title}</span>`
+    ).join('');
+    col.innerHTML = `
+      <div class="card project-card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span class="fw-bold text-truncate" style="max-width:160px" title="${p.name}">${p.name}</span>
+          <span class="badge bg-light text-dark">${(p.pages||[]).length}페이지</span>
+        </div>
+        <div class="card-body pb-2">
+          <div class="mb-2" style="min-height:28px">${pageChips || '<span class="text-muted small">페이지 없음</span>'}</div>
+          <div class="text-muted mb-2" style="font-size:0.73rem"><i class="fas fa-clock me-1"></i>${formatDate(p.updated_at)}</div>
+          <div class="d-flex gap-1">
+            <a href="/project/${p.id}" class="btn btn-sm btn-primary flex-fill"><i class="fas fa-edit me-1"></i>편집</a>
+            <button class="btn btn-sm btn-outline-danger" onclick="deleteProject(${p.id})"><i class="fas fa-trash"></i></button>
+          </div>
+        </div>
+      </div>`;
+    return col;
+}
+
+function createProject() {
+    const name = prompt('프로젝트 이름을 입력하세요:', '새 프로젝트');
+    if (!name) return;
+    fetch('/api/projects', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({name, description: ''})
+    })
+    .then(r => r.json())
+    .then(p => { showToast('프로젝트가 생성되었습니다!'); window.location.href = `/project/${p.id}`; })
+    .catch(() => showToast('생성 중 오류가 발생했습니다.', 'danger'));
+}
+
+function deleteProject(id) {
+    if (!confirm('프로젝트를 삭제하면 모든 페이지가 함께 삭제됩니다. 계속하시겠습니까?')) return;
+    fetch(`/api/projects/${id}`, {method: 'DELETE'})
+        .then(() => { showToast('프로젝트가 삭제되었습니다.'); loadProjects(); })
+        .catch(() => showToast('삭제 중 오류가 발생했습니다.', 'danger'));
+}
+
+function formatDate(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    return `${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+
+document.addEventListener('DOMContentLoaded', loadProjects);
+</script>
+</body>
+</html>

@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>프로젝트 문서 — Page Builder</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #667eea; --secondary: #764ba2; }
+        body { font-family: 'Noto Sans KR', sans-serif; background: #f8f9fa; }
+
+        /* 네비게이션 */
+        .top-nav { background: linear-gradient(135deg, var(--primary), var(--secondary)); padding: 10px 20px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 100; }
+        .top-nav .brand { color: white; font-weight: 700; font-size: 1.1rem; text-decoration: none; }
+
+        /* 레이아웃 */
+        .docs-layout { display: flex; min-height: calc(100vh - 52px); }
+
+        /* 사이드바 */
+        .docs-sidebar {
+            width: 260px; min-width: 260px; background: white;
+            border-right: 1px solid #e0e0e0;
+            position: sticky; top: 52px;
+            height: calc(100vh - 52px);
+            overflow-y: auto;
+            padding: 16px 0;
+            flex-shrink: 0;
+        }
+        .docs-sidebar::-webkit-scrollbar { width: 4px; }
+        .docs-sidebar::-webkit-scrollbar-thumb { background: #ddd; border-radius: 2px; }
+        .sidebar-section { padding: 6px 20px; font-size: 0.68rem; font-weight: 700; color: #aaa; text-transform: uppercase; letter-spacing: 0.08em; margin-top: 12px; }
+        .sidebar-link { display: flex; align-items: center; gap: 8px; padding: 7px 20px; font-size: 0.84rem; color: #555; text-decoration: none; border-left: 3px solid transparent; transition: all 0.15s; }
+        .sidebar-link:hover { background: #f0f0ff; color: var(--primary); border-left-color: var(--primary); }
+        .sidebar-link.active { background: #f0f0ff; color: var(--primary); border-left-color: var(--primary); font-weight: 600; }
+        .sidebar-link i { width: 16px; text-align: center; font-size: 0.8rem; }
+        .sidebar-link-sub { padding-left: 40px; font-size: 0.8rem; }
+
+        /* 메인 콘텐츠 */
+        .docs-content { flex: 1; padding: 36px 48px; max-width: 940px; }
+        .docs-content h1 { font-size: 1.9rem; font-weight: 700; color: #222; margin-bottom: 6px; }
+        .docs-content h2 { font-size: 1.35rem; font-weight: 700; color: #333; margin-top: 52px; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 2px solid #eee; }
+        .docs-content h3 { font-size: 1.05rem; font-weight: 600; color: #444; margin-top: 28px; margin-bottom: 10px; }
+        .docs-content p { color: #555; line-height: 1.8; }
+        .docs-section { scroll-margin-top: 72px; }
+
+        /* 배지 */
+        .badge-done  { background: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; padding: 2px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 600; white-space: nowrap; }
+        .badge-wip   { background: #fff3e0; color: #e65100; border: 1px solid #ffe0b2; padding: 2px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 600; white-space: nowrap; }
+        .badge-info  { background: #e3f2fd; color: #1565c0; border: 1px solid #bbdefb; padding: 2px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 600; white-space: nowrap; }
+        .badge-new   { background: #f3e5f5; color: #6a1b9a; border: 1px solid #e1bee7; padding: 2px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 600; white-space: nowrap; }
+
+        /* 카드 */
+        .doc-card { border: 1px solid #e8e8e8; border-radius: 12px; padding: 20px 24px; margin-bottom: 16px; background: white; }
+        .doc-card-title { font-weight: 700; font-size: 0.95rem; color: #333; margin-bottom: 8px; }
+
+        /* 코드 블록 */
+        pre { background: #1e1e2e; color: #cdd6f4; border-radius: 8px; padding: 16px 20px; font-size: 0.82rem; overflow-x: auto; margin: 12px 0; line-height: 1.6; }
+        code { background: #f0f0ff; color: #667eea; padding: 2px 6px; border-radius: 4px; font-size: 0.82rem; }
+        pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+
+        /* 단계 리스트 */
+        .step-list { list-style: none; padding: 0; counter-reset: step; }
+        .step-list li { counter-increment: step; display: flex; gap: 14px; align-items: flex-start; margin-bottom: 16px; }
+        .step-list li::before { content: counter(step); min-width: 28px; height: 28px; background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; flex-shrink: 0; margin-top: 2px; }
+
+        /* API 테이블 */
+        .api-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+        .api-table th { background: #f8f9fa; font-weight: 700; color: #444; padding: 10px 14px; border-bottom: 2px solid #dee2e6; text-align: left; }
+        .api-table td { padding: 9px 14px; border-bottom: 1px solid #eee; color: #555; vertical-align: top; }
+        .api-table tr:hover td { background: #f8f9ff; }
+        .method-get  { background: #e3f2fd; color: #1565c0; padding: 2px 8px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; font-family: monospace; white-space: nowrap; }
+        .method-post { background: #e8f5e9; color: #2e7d32; padding: 2px 8px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; font-family: monospace; white-space: nowrap; }
+        .method-put  { background: #fff8e1; color: #f57f17; padding: 2px 8px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; font-family: monospace; white-space: nowrap; }
+        .method-del  { background: #fce4ec; color: #c62828; padding: 2px 8px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; font-family: monospace; white-space: nowrap; }
+
+        /* 주의/팁/정보 박스 */
+        .tip-box  { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 14px 0; font-size: 0.87rem; color: #1b5e20; }
+        .warn-box { background: #fff3e0; border-left: 4px solid #ff9800; padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 14px 0; font-size: 0.87rem; color: #e65100; }
+        .info-box { background: #e3f2fd; border-left: 4px solid #2196f3; padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 14px 0; font-size: 0.87rem; color: #0d47a1; }
+
+        /* 기능 그리드 */
+        .feature-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-top: 16px; }
+        .feature-item { background: white; border: 1px solid #e8e8e8; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 6px; }
+        .feature-icon { font-size: 1.5rem; }
+        .feature-name { font-weight: 600; font-size: 0.88rem; color: #333; }
+        .feature-desc { font-size: 0.77rem; color: #888; line-height: 1.5; }
+
+        /* 데이터 모델 테이블 */
+        .model-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-bottom: 24px; }
+        .model-table th { background: #f0f0ff; color: #444; font-weight: 700; padding: 8px 12px; border-bottom: 2px solid #667eea44; text-align: left; }
+        .model-table td { padding: 7px 12px; border-bottom: 1px solid #f0f0f0; color: #555; vertical-align: top; }
+        .model-table tr:hover td { background: #fafaff; }
+        .field-pk  { color: #e65100; font-weight: 700; }
+        .field-fk  { color: #1565c0; }
+        .field-uni { color: #6a1b9a; }
+
+        /* SSE 흐름 */
+        .flow-box { background: #1e1e2e; border-radius: 10px; padding: 20px 24px; font-size: 0.82rem; color: #cdd6f4; line-height: 1.9; margin: 12px 0; }
+        .flow-box .flow-title { color: #89b4fa; font-weight: 700; font-size: 0.9rem; margin-bottom: 8px; }
+        .flow-box .arrow { color: #89dceb; }
+        .flow-box .highlight { color: #a6e3a1; }
+        .flow-box .dim { color: #6c7086; }
+
+        /* 통계 카드 */
+        .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0; }
+        .stat-card { background: white; border: 1px solid #e8e8e8; border-radius: 10px; padding: 16px; text-align: center; }
+        .stat-num { font-size: 1.6rem; font-weight: 700; color: var(--primary); }
+        .stat-label { font-size: 0.78rem; color: #888; margin-top: 2px; }
+
+        @media (max-width: 768px) {
+            .docs-layout { flex-direction: column; }
+            .docs-sidebar { width: 100%; min-width: unset; height: auto; position: static; }
+            .docs-content { padding: 20px 16px; }
+            .stat-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+<!-- 네비게이션 -->
+<nav class="top-nav">
+    <a href="/dashboard" class="brand"><i class="fas fa-magic me-2"></i>Page Builder</a>
+    <span style="color:rgba(255,255,255,0.4)">|</span>
+    <span style="color:rgba(255,255,255,0.85); font-size:0.9rem"><i class="fas fa-book me-1"></i>프로젝트 문서</span>
+    <div class="ms-auto d-flex gap-2 align-items-center">
+        <span style="color:rgba(255,255,255,0.7); font-size:0.85rem"><i class="fas fa-user me-1"></i>{{ username }}</span>
+        <a href="/dashboard" class="btn btn-outline-light btn-sm">대시보드</a>
+    </div>
+</nav>
+
+<div class="docs-layout">
+
+    <!-- 사이드바 -->
+    <nav class="docs-sidebar" id="sidebar">
+        <div class="sidebar-section">개요</div>
+        <a href="#overview" class="sidebar-link active"><i class="fas fa-home"></i>프로젝트 소개</a>
+        <a href="#features" class="sidebar-link"><i class="fas fa-star"></i>전체 기능 목록</a>
+        <a href="#urls" class="sidebar-link"><i class="fas fa-link"></i>URL 구조</a>
+
+        <div class="sidebar-section">사용 가이드</div>
+        <a href="#quickstart" class="sidebar-link"><i class="fas fa-play-circle"></i>빠른 시작</a>
+        <a href="#project-guide" class="sidebar-link"><i class="fas fa-folder-open"></i>프로젝트 관리</a>
+        <a href="#editor-guide" class="sidebar-link"><i class="fas fa-edit"></i>페이지 에디터</a>
+        <a href="#chat-guide" class="sidebar-link sidebar-link-sub"><i class="fas fa-comments"></i>AI 채팅 생성</a>
+        <a href="#version-guide" class="sidebar-link sidebar-link-sub"><i class="fas fa-history"></i>버전 이력 관리</a>
+        <a href="#html-editor-guide" class="sidebar-link sidebar-link-sub"><i class="fas fa-code"></i>HTML 직접 편집</a>
+        <a href="#file-guide" class="sidebar-link"><i class="fas fa-paperclip"></i>파일 참고 기능</a>
+        <a href="#share-guide" class="sidebar-link"><i class="fas fa-share-alt"></i>공개 공유</a>
+
+        <div class="sidebar-section">기술 참고</div>
+        <a href="#ai-models" class="sidebar-link"><i class="fas fa-robot"></i>AI 모델 안내</a>
+        <a href="#data-model" class="sidebar-link"><i class="fas fa-database"></i>데이터 모델</a>
+        <a href="#api-reference" class="sidebar-link"><i class="fas fa-code"></i>API 레퍼런스</a>
+        <a href="#sse-flow" class="sidebar-link"><i class="fas fa-stream"></i>스트리밍 흐름</a>
+
+        <div class="sidebar-section">운영</div>
+        <a href="#run-guide" class="sidebar-link"><i class="fas fa-terminal"></i>실행 방법</a>
+        <a href="#known-issues" class="sidebar-link"><i class="fas fa-exclamation-triangle"></i>알려진 제약 & 팁</a>
+    </nav>
+
+    <!-- 메인 콘텐츠 -->
+    <main class="docs-content">
+
+        <!-- ─── 프로젝트 소개 ─── -->
+        <section id="overview" class="docs-section">
+            <h1><i class="fas fa-magic me-2" style="color:var(--primary)"></i>Page Builder</h1>
+            <p class="text-muted mb-4" style="font-size:1.05rem">
+                AI 채팅으로 HTML 페이지를 생성·편집·버전 관리하고 팀과 공유하는 웹 애플리케이션
+            </p>
+
+            <div class="stat-grid">
+                <div class="stat-card">
+                    <div class="stat-num">2</div>
+                    <div class="stat-label">AI 모델 지원<br>(Gemini, Groq)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-num">6</div>
+                    <div class="stat-label">데이터 엔티티</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-num">40+</div>
+                    <div class="stat-label">REST API 엔드포인트</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-num">9998</div>
+                    <div class="stat-label">서버 포트</div>
+                </div>
+            </div>
+
+            <div class="row g-3 mt-1">
+                <div class="col-md-6">
+                    <div class="doc-card h-100">
+                        <div class="doc-card-title"><i class="fas fa-bullseye me-2 text-primary"></i>목적</div>
+                        <p class="mb-0" style="font-size:0.88rem; color:#666">
+                            자연어로 원하는 UI를 설명하면 <strong>Gemini AI</strong>가 Bootstrap 5 기반의 완성된
+                            HTML 페이지를 실시간 스트리밍으로 생성합니다. 생성된 페이지는
+                            프로젝트 단위로 관리하고 UUID 기반 공개 URL로 공유할 수 있습니다.
+                        </p>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="doc-card h-100">
+                        <div class="doc-card-title"><i class="fas fa-layer-group me-2 text-success"></i>기술 스택</div>
+                        <ul class="mb-0" style="font-size:0.87rem; color:#666; padding-left:18px; line-height:2">
+                            <li><strong>Backend</strong>: Spring Boot 2.7.18 + Java 17</li>
+                            <li><strong>Frontend</strong>: Thymeleaf + Bootstrap 5.3 + Font Awesome 6.4</li>
+                            <li><strong>DB</strong>: H2 (file-based, <code>./data/pagebuilder</code>)</li>
+                            <li><strong>AI</strong>: Google Gemini API (기본) + Groq API (보조)</li>
+                            <li><strong>파일 파싱</strong>: Apache POI (Excel/PPT)</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ─── 전체 기능 목록 ─── -->
+        <section id="features" class="docs-section">
+            <h2><i class="fas fa-star me-2" style="color:var(--primary)"></i>전체 기능 목록</h2>
+
+            <div class="feature-grid">
+                <div class="feature-item">
+                    <div class="feature-icon">🔐</div>
+                    <div class="feature-name">회원 관리</div>
+                    <div class="feature-desc">회원가입·로그인·로그아웃. BCrypt 암호화, 세션 기반 인증 (8시간 유지).</div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">🤖</div>
+                    <div class="feature-name">AI HTML 생성</div>
+                    <div class="feature-desc">자연어 채팅으로 Bootstrap 5 HTML 실시간 스트리밍 생성. 이미지 첨부 Vision 지원.</div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">💬</div>
+                    <div class="feature-name">AI 대화 채팅</div>
+                    <div class="feature-desc">HTML 미생성 대화형 채팅. 요구사항 정리 및 피드백 수집에 활용.</div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">📁</div>
+                    <div class="feature-name">프로젝트 관리</div>
+                    <div class="feature-desc">멀티 페이지 프로젝트 단위 관리. 페이지 추가·삭제·이름 변경·순서 관리.</div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">📄</div>
+                    <div class="feature-name">페이지 복제</div>
+                    <div class="feature-desc">기존 페이지 전체(HTML·참고 이미지)를 복제하여 새 페이지 생성.</div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">📋</div>
+                    <div class="feature-name">페이지 가져오기</div>
+                    <div class="feature-desc">다른 프로젝트의 페이지를 현재 프로젝트로 복사 (HTML + 이미지 포함).</div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">🕐</div>
+                    <div class="feature-name">버전 이력 관리</div>
+                    <div class="feature-desc">AI 생성 결과가 모두 버전으로 저장. 특정 버전 HTML 조회 및 게시 버전 지정.</div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">✏️</div>
+                    <div class="feature-name">HTML 직접 편집</div>
+                    <div class="feature-desc">에디터에서 HTML 소스 직접 수정 후 즉시 미리보기 반영.</div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">🖼️</div>
+                    <div class="feature-name">참고 이미지</div>
+                    <div class="feature-desc">이미지 첨부 후 AI에 전달. base64 저장으로 페이지 재진입 시 자동 복원.</div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">📎</div>
+                    <div class="feature-name">파일 참고 자료</div>
+                    <div class="feature-desc">Excel·PPT 텍스트 추출 후 AI 컨텍스트에 자동 주입. 이미지 업로드도 지원.</div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">🎨</div>
+                    <div class="feature-name">디자인 토큰</div>
+                    <div class="feature-desc">프로젝트별 색상·폰트·스타일 토큰 설정. AI 생성 시 자동으로 스타일 적용.</div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">🔗</div>
+                    <div class="feature-name">공개 공유</div>
+                    <div class="feature-desc">프로젝트/페이지별 UUID 공개 URL. 로그인 없이 접근 가능.</div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">📊</div>
+                    <div class="feature-name">API 사용량 추적</div>
+                    <div class="feature-desc">Gemini API 일일 사용량 실시간 모니터링. 한도·사용·잔량 표시.</div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">⬇️</div>
+                    <div class="feature-name">HTML 다운로드</div>
+                    <div class="feature-desc">생성된 HTML 파일 직접 다운로드.</div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">👁️</div>
+                    <div class="feature-name">실시간 미리보기</div>
+                    <div class="feature-desc">AI 생성 중 토큰 단위 실시간 렌더링. 진행 단계 표시 (기본 구조→스타일→콘텐츠).</div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">⌨️</div>
+                    <div class="feature-name">입력 히스토리</div>
+                    <div class="feature-desc">채팅 입력창에서 ↑↓ 화살표로 이전 입력 내용 탐색.</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ─── URL 구조 ─── -->
+        <section id="urls" class="docs-section">
+            <h2><i class="fas fa-link me-2" style="color:var(--primary)"></i>URL 구조</h2>
+
+            <h3>페이지 URL</h3>
+            <table class="api-table">
+                <thead><tr><th>URL</th><th>설명</th><th>인증</th></tr></thead>
+                <tbody>
+                    <tr><td><code>/login</code></td><td>로그인 페이지</td><td>불필요</td></tr>
+                    <tr><td><code>/register</code></td><td>회원가입 페이지</td><td>불필요</td></tr>
+                    <tr><td><code>/dashboard</code></td><td>내 페이지·파일 목록 대시보드</td><td>필수</td></tr>
+                    <tr><td><code>/editor</code></td><td>새 단독 페이지 에디터</td><td>필수</td></tr>
+                    <tr><td><code>/editor/{pageId}</code></td><td>기존 단독 페이지 수정</td><td>필수</td></tr>
+                    <tr><td><code>/project/{projectId}</code></td><td>멀티 페이지 프로젝트 에디터</td><td>필수</td></tr>
+                    <tr><td><code>/page/{uuid}</code></td><td>공개 페이지 (생성된 HTML 직접 반환)</td><td>불필요</td></tr>
+                    <tr><td><code>/p/{projectUuid}</code></td><td>공개 프로젝트 뷰 (멀티 페이지)</td><td>불필요</td></tr>
+                    <tr><td><code>/docs</code></td><td>이 문서 페이지</td><td>필수</td></tr>
+                    <tr><td><code>/h2-console</code></td><td>H2 DB 콘솔 (개발·디버깅용)</td><td>불필요</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- ─── 빠른 시작 ─── -->
+        <section id="quickstart" class="docs-section">
+            <h2><i class="fas fa-play-circle me-2" style="color:var(--primary)"></i>빠른 시작</h2>
+
+            <h3>첫 페이지 만들기</h3>
+            <ol class="step-list">
+                <li>
+                    <div>
+                        <strong>회원가입 / 로그인</strong><br>
+                        <span style="font-size:0.87rem;color:#666"><code>/register</code>에서 가입 후 <code>/login</code>으로 로그인합니다.</span>
+                    </div>
+                </li>
+                <li>
+                    <div>
+                        <strong>프로젝트 생성 또는 단독 페이지 시작</strong><br>
+                        <span style="font-size:0.87rem;color:#666">대시보드에서 <strong>새 프로젝트</strong> 버튼으로 멀티 페이지 프로젝트를 만들거나,
+                        <strong>새 페이지</strong> 버튼으로 단독 에디터를 바로 열 수 있습니다.</span>
+                    </div>
+                </li>
+                <li>
+                    <div>
+                        <strong>원하는 화면을 자연어로 설명</strong><br>
+                        <span style="font-size:0.87rem;color:#666">채팅창에 "다크 테마의 SaaS 랜딩 페이지, 상단 네비게이션, 히어로 섹션, 기능 소개 3개 카드" 처럼 입력합니다.</span>
+                    </div>
+                </li>
+                <li>
+                    <div>
+                        <strong>HTML 생성 버튼 클릭 또는 Enter</strong><br>
+                        <span style="font-size:0.87rem;color:#666">Gemini AI가 실시간으로 HTML을 스트리밍 생성합니다. 우측 미리보기에 즉시 렌더링됩니다.</span>
+                    </div>
+                </li>
+                <li>
+                    <div>
+                        <strong>결과 확인 및 추가 수정 요청</strong><br>
+                        <span style="font-size:0.87rem;color:#666">생성 완료 후 다시 채팅으로 "버튼 색상을 파란색으로 변경해줘" 처럼 수정을 요청하거나,
+                        HTML 편집 버튼으로 직접 소스를 수정합니다.</span>
+                    </div>
+                </li>
+            </ol>
+
+            <div class="tip-box">
+                <strong>💡 팁</strong>: 대화 버튼(채팅 아이콘)은 HTML을 생성하지 않고 AI와 대화만 합니다.
+                요구사항을 먼저 정리한 뒤 HTML 생성 버튼을 누르면 더 정확한 결과를 얻을 수 있습니다.
+            </div>
+        </section>
+
+        <!-- ─── 프로젝트 관리 ─── -->
+        <section id="project-guide" class="docs-section">
+            <h2><i class="fas fa-folder-open me-2" style="color:var(--primary)"></i>프로젝트 관리</h2>
+
+            <p>프로젝트는 여러 개의 HTML 페이지를 묶어 관리하는 컨테이너입니다. 랜딩 페이지, 로그인, 대시보드처럼
+            연관된 페이지를 하나의 프로젝트로 관리할 수 있습니다.</p>
+
+            <h3>프로젝트 에디터 구성</h3>
+            <div class="doc-card">
+                <div class="row g-0">
+                    <div class="col-md-4" style="border-right:1px solid #eee;padding-right:16px">
+                        <div class="doc-card-title">① 좌측 사이드바 — 페이지 목록</div>
+                        <ul style="font-size:0.85rem;color:#666;line-height:2;padding-left:18px">
+                            <li>페이지 선택 (클릭)</li>
+                            <li>페이지 이름 변경 (✏️ 아이콘 클릭 후 편집)</li>
+                            <li>페이지 삭제 (✕ 아이콘)</li>
+                            <li>새 페이지 추가 (+ 버튼)</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-4" style="border-right:1px solid #eee;padding:0 16px">
+                        <div class="doc-card-title">② 중앙 패널 — AI 채팅</div>
+                        <ul style="font-size:0.85rem;color:#666;line-height:2;padding-left:18px">
+                            <li>HTML 생성 요청 채팅</li>
+                            <li>이미지 첨부 (참고 이미지)</li>
+                            <li>파일 참고 자료 선택</li>
+                            <li>모델 선택, 사용량 표시</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-4" style="padding-left:16px">
+                        <div class="doc-card-title">③ 우측 패널 — 미리보기</div>
+                        <ul style="font-size:0.85rem;color:#666;line-height:2;padding-left:18px">
+                            <li>생성된 HTML 실시간 렌더링</li>
+                            <li>버전 이력 조회</li>
+                            <li>HTML 직접 편집</li>
+                            <li>저장, 다운로드, 공개 링크</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <h3>페이지 추가 방법</h3>
+            <table class="api-table">
+                <thead><tr><th>방법</th><th>설명</th></tr></thead>
+                <tbody>
+                    <tr>
+                        <td><strong>빈 페이지</strong></td>
+                        <td>이름을 입력하면 <code>&lt;!-- 빈 페이지 --&gt;</code>로 초기화된 페이지가 생성됩니다. 채팅으로 AI 생성을 시작합니다.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>다른 프로젝트에서 가져오기</strong></td>
+                        <td>다른 프로젝트의 페이지를 미리보기 후 복사합니다. HTML 및 참고 이미지가 함께 복사됩니다.</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>디자인 토큰</h3>
+            <p>프로젝트 설정에서 공통 색상·폰트·스타일을 지정하면 AI 생성 시 자동으로 적용됩니다.</p>
+            <pre><code>{
+  "primaryColor": "#667eea",
+  "secondaryColor": "#764ba2",
+  "fontFamily": "Noto Sans KR",
+  "borderRadius": "12px",
+  "style": "modern"
+}</code></pre>
+
+            <h3>공개 공유</h3>
+            <p>프로젝트 공개 설정을 활성화하면 <code>/p/{projectUuid}</code> URL로 로그인 없이 접근 가능합니다.
+            공개 뷰어에서는 모든 페이지를 탭 형태로 볼 수 있습니다.</p>
+        </section>
+
+        <!-- ─── 페이지 에디터 ─── -->
+        <section id="editor-guide" class="docs-section">
+            <h2><i class="fas fa-edit me-2" style="color:var(--primary)"></i>페이지 에디터</h2>
+
+            <h3 id="chat-guide">AI 채팅으로 HTML 생성</h3>
+            <p>채팅창에 원하는 UI를 설명하고 아래 두 가지 방식 중 하나를 선택합니다.</p>
+            <table class="api-table">
+                <thead><tr><th>버튼</th><th>동작</th><th>설명</th></tr></thead>
+                <tbody>
+                    <tr>
+                        <td><strong>🔨 HTML 생성</strong></td>
+                        <td>SSE 스트리밍 HTML 생성</td>
+                        <td>Gemini AI가 완성된 HTML 페이지를 실시간으로 생성합니다. 생성 완료 시 자동 저장됩니다.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>💬 대화</strong></td>
+                        <td>텍스트 채팅 (HTML 미생성)</td>
+                        <td>AI와 자유롭게 대화합니다. 요구사항 정리, 디자인 방향 협의 등에 활용합니다. 대화 내용이 HTML 생성 시 컨텍스트로 활용됩니다.</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>생성 진행 단계 표시</h3>
+            <p>HTML 생성 중 토큰을 분석하여 현재 단계를 실시간으로 표시합니다.</p>
+            <div class="doc-card">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                    <span class="badge-info">1️⃣ 기본 구조 작성 중</span>
+                    <span style="color:#ccc">→</span>
+                    <span class="badge-info">2️⃣ 스타일 적용 중</span>
+                    <span style="color:#ccc">→</span>
+                    <span class="badge-info">3️⃣ 콘텐츠 채우는 중</span>
+                    <span style="color:#ccc">→</span>
+                    <span class="badge-done">✅ 완료</span>
+                </div>
+            </div>
+
+            <h3>참고 이미지 첨부</h3>
+            <p>이미지를 첨부하면 Gemini Vision API를 통해 이미지를 분석하여 HTML 생성에 반영합니다.
+            첨부된 이미지는 참고 이미지로 저장되어 다음 세션에서도 자동 복원됩니다.</p>
+            <div class="warn-box">
+                <strong>⚠️ 주의</strong>: 이미지 첨부 시 API 요청 용량이 증가합니다.
+                고해상도 이미지는 자동으로 base64로 전송되므로 400 에러(요청 과다)가 발생할 수 있습니다.
+                이 경우 이미지를 제거하거나 크기를 줄여주세요.
+            </div>
+
+            <h3>입력 히스토리</h3>
+            <p>채팅 입력창에서 <kbd>↑</kbd> / <kbd>↓</kbd> 화살표 키로 이전 입력 내용을 불러올 수 있습니다.
+            브라우저 localStorage에 최대 50개까지 저장됩니다.</p>
+
+            <h3 id="version-guide">버전 이력 관리</h3>
+            <p>AI가 HTML을 생성할 때마다 버전이 자동 저장됩니다. 도구 모음의 <strong>버전 이력</strong> 버튼으로 이전 버전을 조회하고 복원할 수 있습니다.</p>
+            <table class="api-table">
+                <thead><tr><th>기능</th><th>설명</th></tr></thead>
+                <tbody>
+                    <tr><td>버전 목록 조회</td><td>버전 번호·모델명·토큰 수·생성 시각 표시. 최신 버전이 맨 위.</td></tr>
+                    <tr><td>버전 미리보기</td><td>특정 버전 클릭 시 해당 HTML을 우측 미리보기에 표시.</td></tr>
+                    <tr><td>게시 버전 지정</td><td>원하는 버전을 "현재 페이지"로 적용합니다. 공개 URL에 반영됩니다.</td></tr>
+                    <tr><td>v1 (기본 버전)</td><td>ChatMessage 기록이 없는 페이지는 저장된 htmlContent가 v1으로 표시됩니다.</td></tr>
+                </tbody>
+            </table>
+
+            <h3 id="html-editor-guide">HTML 직접 편집</h3>
+            <p>도구 모음의 <strong>HTML 편집</strong> 버튼으로 소스 코드 모달을 열 수 있습니다.
+            편집 후 <strong>저장 & 적용</strong>을 누르면 즉시 미리보기에 반영되고 DB에 저장됩니다.</p>
+            <div class="tip-box">
+                <strong>💡 팁</strong>: HTML 편집 모달 하단에 현재 파일 크기(KB)가 표시됩니다.
+                너무 크면 AI 생성 시 컨텍스트에서 자동으로 3,000자로 잘려 전달됩니다.
+            </div>
+        </section>
+
+        <!-- ─── 파일 참고 기능 ─── -->
+        <section id="file-guide" class="docs-section">
+            <h2><i class="fas fa-paperclip me-2" style="color:var(--primary)"></i>파일 참고 기능</h2>
+
+            <p>업로드한 파일을 AI 컨텍스트에 주입하여 HTML 생성에 활용할 수 있습니다.</p>
+
+            <h3>지원 파일 형식</h3>
+            <table class="api-table">
+                <thead><tr><th>형식</th><th>처리 방식</th><th>용도</th></tr></thead>
+                <tbody>
+                    <tr>
+                        <td><strong>이미지</strong><br><span style="font-size:0.78rem;color:#aaa">PNG, JPG, GIF, WEBP</span></td>
+                        <td>base64 인코딩 저장 → Gemini Vision으로 전달</td>
+                        <td>디자인 시안, 와이어프레임, 로고 참고</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Excel</strong><br><span style="font-size:0.78rem;color:#aaa">.xlsx, .xls</span></td>
+                        <td>모든 시트의 텍스트 추출</td>
+                        <td>데이터 테이블, 목록, 스펙 문서</td>
+                    </tr>
+                    <tr>
+                        <td><strong>PowerPoint</strong><br><span style="font-size:0.78rem;color:#aaa">.pptx, .ppt</span></td>
+                        <td>모든 슬라이드의 텍스트 추출</td>
+                        <td>기획서, 서비스 소개, 콘텐츠 구조</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>사용 방법</h3>
+            <ol class="step-list">
+                <li><div>대시보드의 <strong>파일 업로드</strong> 섹션에서 파일을 업로드합니다. (최대 50MB)</div></li>
+                <li><div>에디터 채팅 패널 하단의 <strong>파일 선택</strong> 드롭다운에서 업로드한 파일을 선택합니다.</div></li>
+                <li><div>HTML 생성 요청 시 선택한 파일의 내용이 AI 컨텍스트에 자동으로 포함됩니다.</div></li>
+            </ol>
+
+            <div class="info-box">
+                <strong>ℹ️ 참고</strong>: 파일 텍스트는 <code>PageService.buildStreamContext()</code>에서
+                AI 시스템 프롬프트에 삽입됩니다. Excel/PPT 데이터가 클수록 요청 크기가 증가합니다.
+            </div>
+        </section>
+
+        <!-- ─── 공개 공유 ─── -->
+        <section id="share-guide" class="docs-section">
+            <h2><i class="fas fa-share-alt me-2" style="color:var(--primary)"></i>공개 공유</h2>
+
+            <h3>단독 페이지 공유</h3>
+            <p>각 페이지는 고유한 UUID가 할당됩니다. 에디터 우측 상단 <strong>보기</strong> 버튼 또는
+            <code>/page/{uuid}</code> URL로 접근하면 생성된 HTML이 직접 브라우저에 렌더링됩니다.</p>
+
+            <h3>프로젝트 공유</h3>
+            <p>프로젝트 설정에서 공개 여부를 활성화하면 <code>/p/{projectUuid}</code> URL이 활성화됩니다.
+            공개 뷰어에서는 프로젝트 내 모든 페이지를 탭으로 볼 수 있습니다.</p>
+
+            <div class="warn-box">
+                <strong>⚠️ 주의</strong>: UUID를 아는 사람은 누구나 접근 가능합니다.
+                민감한 정보가 담긴 페이지는 공개 공유에 주의하세요.
+            </div>
+        </section>
+
+        <!-- ─── AI 모델 안내 ─── -->
+        <section id="ai-models" class="docs-section">
+            <h2><i class="fas fa-robot me-2" style="color:var(--primary)"></i>AI 모델 안내</h2>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="doc-card h-100">
+                        <div class="doc-card-title"><i class="fas fa-gem me-2" style="color:#4285F4"></i>Google Gemini (기본)</div>
+                        <ul style="font-size:0.87rem;color:#666;line-height:2;padding-left:18px;margin:0">
+                            <li><strong>gemini-2.5-flash</strong> — 일일 500 요청 한도</li>
+                            <li><strong>gemini-2.0-flash</strong> — 일일 200 요청 한도</li>
+                            <li>이미지 Vision 지원</li>
+                            <li>HTML 생성·대화 모두 지원</li>
+                            <li>실시간 SSE 스트리밍</li>
+                        </ul>
+                        <div class="mt-2">
+                            <span class="badge-done">기본 모델</span>
+                            <span class="badge-info">Vision 지원</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="doc-card h-100">
+                        <div class="doc-card-title"><i class="fas fa-bolt me-2" style="color:#f59e0b"></i>Groq / Llama (보조)</div>
+                        <ul style="font-size:0.87rem;color:#666;line-height:2;padding-left:18px;margin:0">
+                            <li><strong>llama-3.3-70b-versatile</strong> — 텍스트 생성</li>
+                            <li><strong>llama-3.2-90b-vision-preview</strong> — 이미지 분석</li>
+                            <li>분당 요청 한도 존재 (Rate Limit 헤더 조회 가능)</li>
+                            <li>빠른 응답 속도</li>
+                        </ul>
+                        <div class="mt-2">
+                            <span class="badge-wip">보조 모델</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h3>API 사용량 확인</h3>
+            <p>에디터 우측 하단의 <strong>사용량</strong> 배지를 클릭하면 오늘의 Gemini API 사용량을 확인할 수 있습니다.
+            429 에러 발생 시 자동으로 에러 설명 모달이 표시됩니다.</p>
+
+            <table class="api-table">
+                <thead><tr><th>오류 코드</th><th>원인</th><th>해결 방법</th></tr></thead>
+                <tbody>
+                    <tr><td><span class="badge-wip">429</span></td><td>일일/분당 요청 한도 초과</td><td>잠시 후 재시도하거나 다른 모델로 전환</td></tr>
+                    <tr><td><span class="badge-wip">401</span></td><td>API 키 인증 오류</td><td><code>.env</code> 파일의 API 키 확인 후 서버 재시작</td></tr>
+                    <tr><td><span class="badge-wip">400</span></td><td>요청 크기 초과 (이미지 포함)</td><td>첨부 이미지 제거 또는 요청 내용 줄이기</td></tr>
+                    <tr><td><span class="badge-wip">503</span></td><td>AI 서비스 일시 중단</td><td>30초~1분 후 재시도</td></tr>
+                </tbody>
+            </table>
+
+            <div class="info-box">
+                <strong>ℹ️ 무료 API 정책</strong>: Gemini API와 Groq API 모두 무료 플랜을 사용합니다.
+                무료 한도를 초과하면 에러가 발생합니다. 유료 플랜 전환 시 한도가 대폭 증가합니다.
+            </div>
+        </section>
+
+        <!-- ─── 데이터 모델 ─── -->
+        <section id="data-model" class="docs-section">
+            <h2><i class="fas fa-database me-2" style="color:var(--primary)"></i>데이터 모델</h2>
+
+            <h3>ERD 요약</h3>
+            <pre><code>Member (1) ────────── (N) HtmlPage ────────── (N) ChatMessage
+  │                        │
+  │                        └── (N:1) Project ──── (1:N) HtmlPage
+  │
+  └────────────── (N) UploadedFile
+
+GeminiDailyUsage (독립)</code></pre>
+
+            <h3>Member — 사용자</h3>
+            <table class="model-table">
+                <thead><tr><th>필드</th><th>타입</th><th>설명</th></tr></thead>
+                <tbody>
+                    <tr><td class="field-pk">id</td><td>Long</td><td>PK, 자동 증가</td></tr>
+                    <tr><td class="field-uni">username</td><td>String(50)</td><td>UNIQUE, 로그인 ID</td></tr>
+                    <tr><td>email</td><td>String(100)</td><td>이메일</td></tr>
+                    <tr><td>password</td><td>String</td><td>BCrypt 해시</td></tr>
+                    <tr><td>role</td><td>String(20)</td><td>기본값: ROLE_USER</td></tr>
+                    <tr><td>createdAt</td><td>LocalDateTime</td><td>생성 시각</td></tr>
+                </tbody>
+            </table>
+
+            <h3>Project — 프로젝트</h3>
+            <table class="model-table">
+                <thead><tr><th>필드</th><th>타입</th><th>설명</th></tr></thead>
+                <tbody>
+                    <tr><td class="field-pk">id</td><td>Long</td><td>PK</td></tr>
+                    <tr><td class="field-uni">uuid</td><td>String(36)</td><td>UNIQUE, 공개 URL용</td></tr>
+                    <tr><td class="field-fk">member</td><td>Member</td><td>소유자 (FK)</td></tr>
+                    <tr><td>name</td><td>String(200)</td><td>프로젝트 이름</td></tr>
+                    <tr><td>description</td><td>String(500)</td><td>설명</td></tr>
+                    <tr><td>designTokens</td><td>TEXT</td><td>JSON: 색상·폰트·스타일 토큰</td></tr>
+                    <tr><td>isPublic</td><td>boolean</td><td>공개 여부 (기본: false)</td></tr>
+                    <tr><td>pages</td><td>List&lt;HtmlPage&gt;</td><td>1:N, cascade delete</td></tr>
+                    <tr><td>createdAt / updatedAt</td><td>LocalDateTime</td><td>생성/수정 시각</td></tr>
+                </tbody>
+            </table>
+
+            <h3>HtmlPage — 페이지</h3>
+            <table class="model-table">
+                <thead><tr><th>필드</th><th>타입</th><th>설명</th></tr></thead>
+                <tbody>
+                    <tr><td class="field-pk">id</td><td>Long</td><td>PK</td></tr>
+                    <tr><td class="field-uni">uuid</td><td>String(36)</td><td>UNIQUE, 공개 URL용</td></tr>
+                    <tr><td>title</td><td>String(255)</td><td>페이지 제목</td></tr>
+                    <tr><td>description</td><td>String(500)</td><td>페이지 설명</td></tr>
+                    <tr><td>htmlContent</td><td>TEXT</td><td>생성된 HTML</td></tr>
+                    <tr><td>referenceImages</td><td>TEXT</td><td>JSON 배열: base64 참고 이미지</td></tr>
+                    <tr><td>generationMeta</td><td>TEXT</td><td>JSON: {model, userRequest, tokenCount, elapsedMs, generatedAt}</td></tr>
+                    <tr><td class="field-fk">project</td><td>Project</td><td>소속 프로젝트 (선택)</td></tr>
+                    <tr><td>pageName</td><td>String(100)</td><td>프로젝트 내 페이지명</td></tr>
+                    <tr><td class="field-fk">member</td><td>Member</td><td>소유자 (FK)</td></tr>
+                    <tr><td>createdAt / updatedAt</td><td>LocalDateTime</td><td>생성/수정 시각</td></tr>
+                </tbody>
+            </table>
+
+            <h3>ChatMessage — 채팅 & 버전 이력</h3>
+            <table class="model-table">
+                <thead><tr><th>필드</th><th>타입</th><th>설명</th></tr></thead>
+                <tbody>
+                    <tr><td class="field-pk">id</td><td>Long</td><td>PK</td></tr>
+                    <tr><td class="field-fk">htmlPage</td><td>HtmlPage</td><td>소속 페이지 (선택, null=세션)</td></tr>
+                    <tr><td>sessionId</td><td>String(36)</td><td>임시 세션 ID (미저장 페이지용)</td></tr>
+                    <tr><td>role</td><td>String(20)</td><td>USER 또는 ASSISTANT</td></tr>
+                    <tr><td>content</td><td>TEXT</td><td>메시지 내용 (텍스트 또는 HTML)</td></tr>
+                    <tr><td>msgType</td><td>String(10)</td><td>TEXT (대화) 또는 HTML (생성 결과)</td></tr>
+                    <tr><td>modelName</td><td>String(100)</td><td>생성에 사용된 모델명</td></tr>
+                    <tr><td>elapsedMs</td><td>Long</td><td>생성 소요 시간(ms)</td></tr>
+                    <tr><td>tokenCount</td><td>Integer</td><td>생성된 토큰 수</td></tr>
+                    <tr><td>createdAt</td><td>LocalDateTime</td><td>생성 시각</td></tr>
+                </tbody>
+            </table>
+
+            <h3>UploadedFile — 업로드 파일</h3>
+            <table class="model-table">
+                <thead><tr><th>필드</th><th>타입</th><th>설명</th></tr></thead>
+                <tbody>
+                    <tr><td class="field-pk">id</td><td>Long</td><td>PK</td></tr>
+                    <tr><td class="field-fk">member</td><td>Member</td><td>소유자 (FK)</td></tr>
+                    <tr><td>originalFilename</td><td>String(255)</td><td>원본 파일명</td></tr>
+                    <tr><td>fileType</td><td>String(20)</td><td>EXCEL / PPT / IMAGE</td></tr>
+                    <tr><td>fileSize</td><td>Long</td><td>파일 크기 (bytes)</td></tr>
+                    <tr><td>extractedText</td><td>TEXT</td><td>Excel/PPT 추출 텍스트</td></tr>
+                    <tr><td>imageData</td><td>TEXT</td><td>base64 이미지 데이터</td></tr>
+                    <tr><td>createdAt</td><td>LocalDateTime</td><td>업로드 시각</td></tr>
+                </tbody>
+            </table>
+
+            <h3>GeminiDailyUsage — API 일일 사용량</h3>
+            <table class="model-table">
+                <thead><tr><th>필드</th><th>타입</th><th>설명</th></tr></thead>
+                <tbody>
+                    <tr><td class="field-pk">id</td><td>Long</td><td>PK</td></tr>
+                    <tr><td>usageDate</td><td>String(10)</td><td>"YYYY-MM-DD" 형식</td></tr>
+                    <tr><td>modelName</td><td>String(100)</td><td>모델명</td></tr>
+                    <tr><td>count</td><td>int</td><td>일일 사용 횟수</td></tr>
+                    <tr><td colspan="3" style="color:#aaa;font-size:0.78rem">UNIQUE 제약: (usageDate, modelName)</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- ─── API 레퍼런스 ─── -->
+        <section id="api-reference" class="docs-section">
+            <h2><i class="fas fa-code me-2" style="color:var(--primary)"></i>API 레퍼런스</h2>
+            <p class="text-muted" style="font-size:0.85rem">모든 API는 로그인 세션이 필요합니다. 인증 실패 시 <code>302 /login</code>으로 리다이렉트됩니다.</p>
+
+            <h3>인증 API</h3>
+            <table class="api-table">
+                <thead><tr><th style="width:80px">메서드</th><th>URL</th><th>설명</th></tr></thead>
+                <tbody>
+                    <tr><td><span class="method-get">GET</span></td><td><code>/login</code></td><td>로그인 페이지</td></tr>
+                    <tr><td><span class="method-get">GET</span></td><td><code>/register</code></td><td>회원가입 페이지</td></tr>
+                    <tr><td><span class="method-post">POST</span></td><td><code>/register</code></td><td>회원가입 처리 (username, email, password)</td></tr>
+                </tbody>
+            </table>
+
+            <h3>AI 채팅 API</h3>
+            <table class="api-table">
+                <thead><tr><th style="width:80px">메서드</th><th>URL</th><th>설명</th><th>반환</th></tr></thead>
+                <tbody>
+                    <tr><td><span class="method-post">POST</span></td><td><code>/api/chat/stream</code></td><td>SSE 스트리밍 HTML 생성</td><td>text/event-stream</td></tr>
+                    <tr><td><span class="method-post">POST</span></td><td><code>/api/chat/talk</code></td><td>SSE 스트리밍 텍스트 대화 (HTML 미생성)</td><td>text/event-stream</td></tr>
+                    <tr><td><span class="method-post">POST</span></td><td><code>/api/chat/generate</code></td><td>동기 HTML 생성 (레거시)</td><td>JSON</td></tr>
+                    <tr><td><span class="method-get">GET</span></td><td><code>/api/chat/gemini-usage</code></td><td>Gemini API 오늘 사용량 조회</td><td>JSON</td></tr>
+                    <tr><td><span class="method-get">GET</span></td><td><code>/api/groq-usage</code></td><td>Groq Rate Limit 사용량 조회</td><td>JSON</td></tr>
+                </tbody>
+            </table>
+
+            <h4>SSE 이벤트 형식 (stream / talk)</h4>
+            <table class="api-table">
+                <thead><tr><th>이벤트</th><th>데이터</th><th>설명</th></tr></thead>
+                <tbody>
+                    <tr><td><code>status</code></td><td><code>"모델명 으로 생성 중..."</code></td><td>생성 시작 시 1회 전송</td></tr>
+                    <tr><td><code>token</code></td><td>HTML/텍스트 조각</td><td>토큰 단위 스트리밍</td></tr>
+                    <tr><td><code>complete</code></td><td><code>{html, tokenCount, modelName, elapsedMs, sessionId}</code></td><td>생성 완료 시 최종 데이터</td></tr>
+                    <tr><td><code>error</code></td><td>오류 메시지 문자열</td><td>오류 발생 시 전송</td></tr>
+                </tbody>
+            </table>
+
+            <h3>프로젝트 API</h3>
+            <table class="api-table">
+                <thead><tr><th style="width:80px">메서드</th><th>URL</th><th>설명</th></tr></thead>
+                <tbody>
+                    <tr><td><span class="method-get">GET</span></td><td><code>/api/projects</code></td><td>내 프로젝트 목록</td></tr>
+                    <tr><td><span class="method-post">POST</span></td><td><code>/api/projects</code></td><td>프로젝트 생성 (name, description)</td></tr>
+                    <tr><td><span class="method-get">GET</span></td><td><code>/api/projects/{id}</code></td><td>프로젝트 상세 (페이지 목록 포함)</td></tr>
+                    <tr><td><span class="method-put">PUT</span></td><td><code>/api/projects/{id}</code></td><td>프로젝트 정보 수정</td></tr>
+                    <tr><td><span class="method-del">DELETE</span></td><td><code>/api/projects/{id}</code></td><td>프로젝트 삭제 (모든 페이지 포함)</td></tr>
+                    <tr><td><span class="method-post">POST</span></td><td><code>/api/projects/{id}/pages</code></td><td>프로젝트에 빈 페이지 추가</td></tr>
+                    <tr><td><span class="method-del">DELETE</span></td><td><code>/api/projects/{id}/pages/{pageId}</code></td><td>프로젝트에서 페이지 제거</td></tr>
+                    <tr><td><span class="method-put">PUT</span></td><td><code>/api/projects/pages/{pageId}/name</code></td><td>페이지 이름 변경</td></tr>
+                    <tr><td><span class="method-put">PUT</span></td><td><code>/api/projects/{id}/visibility</code></td><td>공개/비공개 전환 (isPublic)</td></tr>
+                    <tr><td><span class="method-get">GET</span></td><td><code>/api/projects/{id}/design-tokens</code></td><td>디자인 토큰 조회</td></tr>
+                    <tr><td><span class="method-put">PUT</span></td><td><code>/api/projects/{id}/design-tokens</code></td><td>디자인 토큰 저장</td></tr>
+                    <tr><td><span class="method-post">POST</span></td><td><code>/api/projects/{id}/import-page/{sourcePageId}</code></td><td>다른 프로젝트 페이지 복사</td></tr>
+                </tbody>
+            </table>
+
+            <h3>페이지 API</h3>
+            <table class="api-table">
+                <thead><tr><th style="width:80px">메서드</th><th>URL</th><th>설명</th></tr></thead>
+                <tbody>
+                    <tr><td><span class="method-get">GET</span></td><td><code>/api/pages</code></td><td>내 페이지 목록</td></tr>
+                    <tr><td><span class="method-get">GET</span></td><td><code>/api/pages/{id}</code></td><td>페이지 상세 조회</td></tr>
+                    <tr><td><span class="method-post">POST</span></td><td><code>/api/pages</code></td><td>신규 페이지 저장 (sessionId → DB)</td></tr>
+                    <tr><td><span class="method-put">PUT</span></td><td><code>/api/pages/{id}</code></td><td>제목·설명 수정</td></tr>
+                    <tr><td><span class="method-del">DELETE</span></td><td><code>/api/pages/{id}</code></td><td>페이지 삭제</td></tr>
+                    <tr><td><span class="method-get">GET</span></td><td><code>/api/pages/{id}/history</code></td><td>페이지 채팅 히스토리</td></tr>
+                    <tr><td><span class="method-get">GET</span></td><td><code>/api/pages/session-history?sessionId=</code></td><td>세션 채팅 히스토리 (미저장 페이지 복원)</td></tr>
+                    <tr><td><span class="method-put">PUT</span></td><td><code>/api/pages/{id}/html</code></td><td>HTML 직접 저장</td></tr>
+                    <tr><td><span class="method-put">PUT</span></td><td><code>/api/pages/{id}/reference-images</code></td><td>참고 이미지 전체 저장 (base64 배열)</td></tr>
+                    <tr><td><span class="method-del">DELETE</span></td><td><code>/api/pages/{id}/reference-images/{index}</code></td><td>참고 이미지 개별 삭제</td></tr>
+                    <tr><td><span class="method-post">POST</span></td><td><code>/api/pages/{id}/duplicate</code></td><td>페이지 복제</td></tr>
+                    <tr><td><span class="method-get">GET</span></td><td><code>/api/pages/{id}/versions</code></td><td>버전 목록 (메타데이터)</td></tr>
+                    <tr><td><span class="method-get">GET</span></td><td><code>/api/pages/{id}/versions/{msgId}</code></td><td>특정 버전 HTML 조회</td></tr>
+                    <tr><td><span class="method-post">POST</span></td><td><code>/api/pages/{id}/versions/{msgId}/publish</code></td><td>버전을 현재 게시 버전으로 지정</td></tr>
+                </tbody>
+            </table>
+
+            <h3>파일 API</h3>
+            <table class="api-table">
+                <thead><tr><th style="width:80px">메서드</th><th>URL</th><th>설명</th></tr></thead>
+                <tbody>
+                    <tr><td><span class="method-post">POST</span></td><td><code>/api/files/upload</code></td><td>파일 업로드 (multipart/form-data)</td></tr>
+                    <tr><td><span class="method-get">GET</span></td><td><code>/api/files</code></td><td>내 파일 목록 (이미지 데이터 제외)</td></tr>
+                    <tr><td><span class="method-get">GET</span></td><td><code>/api/files/{id}/content</code></td><td>파일 전체 내용 (base64 포함)</td></tr>
+                    <tr><td><span class="method-del">DELETE</span></td><td><code>/api/files/{id}</code></td><td>파일 삭제</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- ─── 스트리밍 흐름 ─── -->
+        <section id="sse-flow" class="docs-section">
+            <h2><i class="fas fa-stream me-2" style="color:var(--primary)"></i>스트리밍 흐름</h2>
+
+            <h3>HTML 생성 전체 흐름</h3>
+            <div class="flow-box">
+                <div class="flow-title">POST /api/chat/stream</div>
+                <span class="arrow">↓</span> <span class="highlight">PageService.buildStreamContext()</span><br>
+                <span class="dim">&nbsp;&nbsp;├─ 채팅 히스토리 로드 (TEXT만, 최근 8개)</span><br>
+                <span class="dim">&nbsp;&nbsp;├─ 참고 파일 수집 (이미지 base64, 텍스트 추출)</span><br>
+                <span class="dim">&nbsp;&nbsp;├─ 현재 HTML (최대 3,000자)</span><br>
+                <span class="dim">&nbsp;&nbsp;├─ 프로젝트 컨텍스트 (페이지 목록, 디자인 토큰)</span><br>
+                <span class="dim">&nbsp;&nbsp;└─ DesignSystemService (Python, 선택)</span><br>
+                <br>
+                <span class="arrow">↓</span> <span class="highlight">GeminiService.streamHtml()</span><br>
+                <span class="dim">&nbsp;&nbsp;├─ SSE 이벤트: status → token(반복) → complete</span><br>
+                <span class="dim">&nbsp;&nbsp;└─ 브라우저: 실시간 렌더링 + 단계 표시</span><br>
+                <br>
+                <span class="arrow">↓</span> <span class="highlight">PageService.saveStreamedResult()</span><br>
+                <span class="dim">&nbsp;&nbsp;├─ HtmlPage.htmlContent 저장</span><br>
+                <span class="dim">&nbsp;&nbsp;├─ ChatMessage(USER, TEXT) 저장</span><br>
+                <span class="dim">&nbsp;&nbsp;├─ ChatMessage(ASSISTANT, HTML) 저장 → 버전 이력</span><br>
+                <span class="dim">&nbsp;&nbsp;└─ GeminiDailyUsage.count 증가</span>
+            </div>
+
+            <h3>대화(talk) 흐름</h3>
+            <div class="flow-box">
+                <div class="flow-title">POST /api/chat/talk</div>
+                <span class="arrow">↓</span> <span class="highlight">GeminiService.streamText()</span><br>
+                <span class="dim">&nbsp;&nbsp;└─ 텍스트 응답 스트리밍 (HTML 생성 없음)</span><br>
+                <br>
+                <span class="arrow">↓</span> <span class="highlight">PageService.saveTextMessage()</span><br>
+                <span class="dim">&nbsp;&nbsp;├─ 응답이 HTML이면 → msgType=HTML (버전 이력에 추가됨)</span><br>
+                <span class="dim">&nbsp;&nbsp;└─ 응답이 텍스트면 → msgType=TEXT (대화 히스토리만)</span>
+            </div>
+        </section>
+
+        <!-- ─── 실행 방법 ─── -->
+        <section id="run-guide" class="docs-section">
+            <h2><i class="fas fa-terminal me-2" style="color:var(--primary)"></i>실행 방법</h2>
+
+            <h3>사전 요구사항</h3>
+            <table class="api-table">
+                <thead><tr><th>항목</th><th>버전</th><th>비고</th></tr></thead>
+                <tbody>
+                    <tr><td>Java</td><td>17 이상</td><td>Eclipse Adoptium JDK 17 권장</td></tr>
+                    <tr><td>Maven</td><td>3.6 이상</td><td>Apache Maven 3.9.x 권장</td></tr>
+                    <tr><td>Python</td><td>3.8 이상</td><td>선택 (디자인 시스템용)</td></tr>
+                    <tr><td>Gemini API Key</td><td>-</td><td>Google AI Studio에서 발급</td></tr>
+                </tbody>
+            </table>
+
+            <h3>.env 파일 설정</h3>
+            <p>프로젝트 루트에 <code>.env</code> 파일을 생성하고 아래 값을 입력합니다.</p>
+            <pre><code>GEMINI_API_KEY=your_gemini_api_key_here
+GROQ_API_KEY=your_groq_api_key_here  # 선택</code></pre>
+
+            <h3>빌드 및 실행</h3>
+            <pre><code># 빌드
+set JAVA_HOME=C:\Program Files\Eclipse Adoptium\jdk-17.0.8.101-hotspot
+mvn clean package -DskipTests
+
+# 실행 (프로젝트 루트에서 — data/ 디렉토리 위치 기준)
+java -jar target/page-builder-0.0.1-SNAPSHOT.jar</code></pre>
+
+            <div class="warn-box">
+                <strong>⚠️ 주의</strong>: 반드시 <code>page-builder/</code> 디렉토리에서 실행해야 합니다.
+                <code>./data/pagebuilder</code>에 H2 DB 파일이 생성됩니다. 다른 위치에서 실행하면
+                새 빈 DB가 생성되어 기존 데이터에 접근할 수 없습니다.
+            </div>
+
+            <h3>VSCode Task 실행 (설정된 경우)</h3>
+            <p><code>Ctrl+Shift+P</code> → <strong>Tasks: Run Task</strong> → 원하는 태스크 선택:</p>
+            <table class="api-table">
+                <thead><tr><th>태스크</th><th>설명</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>🚀 Build &amp; Start</strong></td><td>Maven 빌드 후 서버 시작 (순차 실행)</td></tr>
+                    <tr><td><strong>📦 Build (JAR)</strong></td><td>Maven 빌드만 실행</td></tr>
+                    <tr><td><strong>▶️ Start Server</strong></td><td>빌드된 JAR로 서버만 시작</td></tr>
+                    <tr><td><strong>⏹️ Stop Server</strong></td><td>실행 중인 서버 종료</td></tr>
+                </tbody>
+            </table>
+
+            <h3>H2 데이터베이스 콘솔</h3>
+            <p><code>http://localhost:9998/h2-console</code>에서 DB 직접 조회 가능합니다.</p>
+            <pre><code>JDBC URL : jdbc:h2:file:./data/pagebuilder
+Username : sa
+Password : (비워두기)</code></pre>
+        </section>
+
+        <!-- ─── 알려진 제약 & 팁 ─── -->
+        <section id="known-issues" class="docs-section">
+            <h2><i class="fas fa-exclamation-triangle me-2" style="color:var(--primary)"></i>알려진 제약 &amp; 팁</h2>
+
+            <h3>API 한도</h3>
+            <table class="api-table">
+                <thead><tr><th>모델</th><th>무료 한도</th><th>초과 시 동작</th></tr></thead>
+                <tbody>
+                    <tr><td>gemini-2.5-flash</td><td>500 요청/일</td><td>429 에러 + 한국어 설명 모달 표시</td></tr>
+                    <tr><td>gemini-2.0-flash</td><td>200 요청/일</td><td>429 에러</td></tr>
+                    <tr><td>Groq / Llama</td><td>분당 요청 수 제한</td><td>429 에러</td></tr>
+                </tbody>
+            </table>
+
+            <h3>기타 제약</h3>
+            <ul style="font-size:0.88rem;color:#666;line-height:2.2">
+                <li><strong>파일 업로드 크기</strong>: 최대 50MB</li>
+                <li><strong>세션 타임아웃</strong>: 8시간 (재로그인 필요)</li>
+                <li><strong>AI 컨텍스트 HTML 제한</strong>: 현재 페이지 HTML은 최대 3,000자까지만 AI에 전달됨</li>
+                <li><strong>채팅 히스토리 AI 전달</strong>: 최근 8개 TEXT 메시지만 컨텍스트에 포함</li>
+                <li><strong>공개 페이지 보안</strong>: UUID를 아는 사람은 누구나 접근 가능 (별도 비밀번호 없음)</li>
+                <li><strong>Python 의존성</strong>: 디자인 시스템(DesignSystemService)은 Python 3.8+ 필요. 없어도 동작함 (null 반환)</li>
+            </ul>
+
+            <h3>자주 발생하는 문제</h3>
+            <div class="doc-card" style="margin-bottom:12px">
+                <div class="doc-card-title">🔴 로그인이 안 됩니다</div>
+                <p class="mb-0" style="font-size:0.86rem;color:#666">
+                    서버를 <code>page-builder/</code> 디렉토리가 아닌 다른 위치에서 시작하면 빈 H2 DB가 생성됩니다.
+                    기존 데이터가 있는 경로에서 서버를 재시작하세요.
+                </p>
+            </div>
+            <div class="doc-card" style="margin-bottom:12px">
+                <div class="doc-card-title">🔴 HTML 생성이 바로 완료되고 내용이 없습니다</div>
+                <p class="mb-0" style="font-size:0.86rem;color:#666">
+                    <code>.env</code>의 GEMINI_API_KEY가 없거나 잘못되었을 수 있습니다.
+                    서버 로그를 확인하고 키를 재설정 후 서버를 재시작하세요.
+                </p>
+            </div>
+            <div class="doc-card" style="margin-bottom:12px">
+                <div class="doc-card-title">🟡 버전 이력에 v1이 안 보입니다</div>
+                <p class="mb-0" style="font-size:0.86rem;color:#666">
+                    ChatMessage 기록이 없는 페이지(가져오기로 생성된 경우 등)는 저장된 htmlContent를
+                    v1으로 자동 표시합니다. 비어있는 페이지는 버전 이력에 표시되지 않을 수 있습니다.
+                </p>
+            </div>
+            <div class="doc-card">
+                <div class="doc-card-title">🟡 참고 이미지가 사라집니다</div>
+                <p class="mb-0" style="font-size:0.86rem;color:#666">
+                    참고 이미지는 HTML 생성 완료 시 자동으로 <code>referenceImages</code>에 저장됩니다.
+                    저장 전에 페이지를 닫으면 유실될 수 있습니다. HTML 생성을 먼저 완료해주세요.
+                </p>
+            </div>
+        </section>
+
+        <div style="margin-top:60px;padding-top:24px;border-top:1px solid #eee;text-align:center;font-size:0.8rem;color:#aaa">
+            Page Builder — Spring Boot 2.7.18 · Java 17 · Gemini API · Bootstrap 5.3
+        </div>
+
+    </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // 사이드바 스크롤 감지 → 활성 링크 표시
+    const sections = document.querySelectorAll('.docs-section');
+    const links = document.querySelectorAll('.sidebar-link');
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const id = entry.target.id;
+                links.forEach(l => {
+                    l.classList.toggle('active', l.getAttribute('href') === '#' + id);
+                });
+            }
+        });
+    }, { threshold: 0.2, rootMargin: '-60px 0px -60% 0px' });
+
+    sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>

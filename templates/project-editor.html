@@ -1,0 +1,1944 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ project.name }} — Page Builder</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<style>
+:root { --primary: #667eea; --secondary: #764ba2; --sidebar-w: 200px; --chat-w: 360px; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+
+/* ── 최상단 네비 ── */
+.top-nav {
+  height: 48px; display: flex; align-items: center; justify-content: space-between;
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  padding: 0 14px; flex-shrink: 0; z-index: 100;
+}
+.top-nav .brand { color: #fff; font-weight: 700; font-size: 0.95rem; text-decoration: none; }
+.top-nav .project-name { color: #fff; font-size: 0.88rem; opacity: 0.9; }
+
+/* ── 3-패널 래퍼 ── */
+.workspace {
+  display: flex; height: calc(100vh - 48px); overflow: hidden;
+}
+
+/* ── 패널 1: 페이지 사이드바 ── */
+.page-sidebar {
+  width: var(--sidebar-w); min-width: var(--sidebar-w);
+  background: #1e1e2e; color: #ccc;
+  display: flex; flex-direction: column;
+  transition: width 0.2s, min-width 0.2s; overflow: hidden;
+}
+.page-sidebar.collapsed { width: 0; min-width: 0; }
+.sidebar-header {
+  padding: 10px 12px; font-size: 0.78rem; font-weight: 700;
+  color: #aaa; text-transform: uppercase; letter-spacing: 0.05em;
+  border-bottom: 1px solid #2d2d44; display: flex; align-items: center; justify-content: space-between;
+}
+.page-list { flex: 1; overflow-y: auto; padding: 6px 0; }
+.page-item {
+  display: flex; align-items: center; padding: 8px 12px; cursor: pointer;
+  border-left: 3px solid transparent; font-size: 0.83rem;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transition: background 0.15s;
+}
+.page-item:hover { background: #2a2a3e; }
+.page-item.active { background: #2a2a3e; border-left-color: var(--primary); color: #fff; }
+.page-item .page-icon { margin-right: 8px; font-size: 0.75rem; opacity: 0.6; }
+.page-item .page-label { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.page-item .page-del { opacity: 0; font-size: 0.7rem; cursor: pointer; }
+.page-item:hover .page-del { opacity: 0.5; }
+.page-item .page-del:hover { opacity: 1; color: #f88; }
+.page-item .page-rename { opacity: 0; font-size: 0.65rem; cursor: pointer; margin-right: 2px; color: #aaa; padding: 0 2px; }
+.page-item:hover .page-rename { opacity: 0.5; }
+.page-item .page-rename:hover { opacity: 1 !important; color: #667eea; }
+.sidebar-add {
+  padding: 10px; border-top: 1px solid #2d2d44;
+}
+
+/* ── 패널 2: 채팅 패널 ── */
+.chat-panel {
+  width: var(--chat-w); min-width: var(--chat-w);
+  background: #fff; display: flex; flex-direction: column;
+  border-right: 1px solid #e0e0e0;
+  transition: width 0.2s, min-width 0.2s; overflow: hidden;
+}
+.chat-panel.collapsed { width: 0; min-width: 0; }
+
+.chat-header {
+  padding: 10px 14px; background: #f8f9fa; border-bottom: 1px solid #e0e0e0;
+  display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+}
+.chat-header .title { font-weight: 700; font-size: 0.88rem; }
+
+.chat-messages { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.msg-bubble { max-width: 90%; padding: 9px 13px; border-radius: 12px; font-size: 0.83rem; line-height: 1.5; word-break: break-word; }
+.msg-bubble.user { align-self: flex-end; background: var(--primary); color: #fff; border-radius: 12px 12px 2px 12px; }
+.msg-bubble.assistant { align-self: flex-start; background: #f0f0f7; color: #222; border-radius: 12px 12px 12px 2px; }
+.msg-bubble.assistant.streaming { border-left: 3px solid var(--primary); }
+.msg-meta { font-size: 0.69rem; opacity: 0.55; margin-top: 4px; }
+
+.chat-footer { padding: 10px; border-top: 1px solid #e0e0e0; background: #fafafa; flex-shrink: 0; }
+.chat-footer textarea {
+  width: 100%; resize: none; border: 1px solid #ddd; border-radius: 8px;
+  padding: 8px 10px; font-size: 0.83rem; line-height: 1.4;
+  outline: none; background: #fff;
+}
+.chat-footer textarea:focus { border-color: var(--primary); }
+
+.model-row { display: flex; align-items: center; gap: 6px; margin-bottom: 7px; }
+.model-row select { font-size: 0.76rem; padding: 3px 6px; border-radius: 6px; border: 1px solid #ddd; flex: 1; }
+#usageBadge { font-size: 0.68rem; white-space: nowrap; }
+
+.btn-row { display: flex; gap-6px; gap: 6px; margin-top: 7px; }
+.btn-send { flex: 1; font-size: 0.82rem; padding: 6px; }
+.btn-generate { flex: 1; font-size: 0.82rem; padding: 6px; background: #28a745; border: none; color: #fff; border-radius: 6px; cursor: pointer; }
+.btn-generate:hover { background: #218838; }
+.btn-generate:disabled, .btn-send:disabled { opacity: 0.5; pointer-events: none; }
+
+.attach-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+.attach-chip { font-size: 0.72rem; background: #e8eaf6; border-radius: 12px; padding: 2px 10px; display: flex; align-items: center; gap: 4px; }
+.attach-chip .rm { cursor: pointer; opacity: 0.5; }
+.attach-chip .rm:hover { opacity: 1; }
+
+/* ── 패널 3: 프리뷰 ── */
+.preview-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #f4f4f8; position: relative; }
+.preview-toolbar {
+  height: 40px; background: #fff; border-bottom: 1px solid #e0e0e0;
+  display: flex; align-items: center; padding: 0 12px; gap: 8px; flex-shrink: 0;
+}
+.preview-toolbar .page-title-badge {
+  font-size: 0.8rem; font-weight: 600; color: #555;
+  border: 1px solid #ddd; border-radius: 6px; padding: 2px 10px;
+}
+.preview-iframe { flex: 1; width: 100%; border: none; background: #fff; }
+
+/* ── 접힘 토글 버튼 ── */
+.toggle-btn {
+  position: absolute; z-index: 50; width: 20px; cursor: pointer;
+  background: #e0e0e0; border: none; border-radius: 0 4px 4px 0;
+  color: #555; font-size: 0.7rem; padding: 4px 0;
+  writing-mode: initial; display: flex; align-items: center; justify-content: center;
+  height: 40px; top: 54px;
+}
+#toggleSidebar { left: 0; }
+#toggleChat { transition: left 0.2s; }
+
+/* ── 로딩 ── */
+.loading-overlay {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(255,255,255,0.92);
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  padding: 20px 20px 16px;
+  z-index: 1000; width: 100%; height: 100%;
+  overflow-y: auto; min-height: 100%;
+  visibility: hidden; opacity: 0; pointer-events: none;
+  transition: visibility 0.3s, opacity 0.3s;
+}
+.loading-overlay.show { visibility: visible; opacity: 1; pointer-events: auto; }
+.spinner-ring { width: 42px; height: 42px; border: 4px solid #e0e0e0; border-top-color: var(--primary); border-radius: 50%; animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── 인플레이스 편집 ── */
+.inplace-toolbar {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  background: #222; color: #fff; border-radius: 10px; padding: 8px 16px;
+  display: flex; gap: 10px; align-items: center; z-index: 500;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.3); display: none;
+}
+.inplace-toolbar.show { display: flex; }
+.inplace-toolbar button { background: #444; border: none; color: #fff; border-radius: 6px; padding: 4px 12px; cursor: pointer; font-size: 0.82rem; }
+.inplace-toolbar button.apply { background: #28a745; }
+.inplace-toolbar button.cancel { background: #dc3545; }
+
+/* ── 저장 버튼 ── */
+.save-indicator { font-size: 0.72rem; color: #aaa; }
+
+/* ── 반응형 ── */
+@media (max-width: 768px) {
+  :root { --chat-w: 100vw; }
+  .page-sidebar { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- 상단 네비 -->
+<nav class="top-nav">
+  <div class="d-flex align-items-center gap-3">
+    <a href="/dashboard" class="brand"><i class="fas fa-magic me-1"></i>Page Builder</a>
+    <span class="project-name" id="projectNameDisplay">{{ project.name }}</span>
+  </div>
+  <div class="d-flex align-items-center gap-2">
+    <button id="btnPublish" class="btn btn-sm" style="font-size:0.75rem;background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.3)"
+            onclick="togglePublic()">
+      <i class="fas fa-globe me-1"></i><span id="publishLabel">공개</span>
+    </button>
+    <button class="btn btn-sm" id="btnCopyLink" style="font-size:0.75rem;background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.3);display:none"
+            onclick="copyProjectLink()">
+      <i class="fas fa-link me-1"></i>링크 복사
+    </button>
+    <span class="text-white opacity-75 small">{{ username }}</span>
+    <a href="/dashboard" class="btn btn-outline-light btn-sm" style="font-size:0.75rem">
+      <i class="fas fa-arrow-left me-1"></i>대시보드
+    </a>
+    <a href="/logout" class="btn btn-outline-light btn-sm" style="font-size:0.75rem">로그아웃</a>
+  </div>
+</nav>
+
+<!-- 3-패널 워크스페이스 -->
+<div class="workspace" style="position:relative">
+
+  <!-- 패널1: 페이지 사이드바 -->
+  <div class="page-sidebar" id="pageSidebar">
+    <div class="sidebar-header">
+      <span>페이지</span>
+    </div>
+    <div class="page-list" id="pageList"></div>
+    <div class="sidebar-add">
+      <button class="btn btn-sm w-100" style="background:#2a2a3e;color:#aaa;border:1px dashed #444;font-size:0.78rem"
+              onclick="addPage()">
+        <i class="fas fa-plus me-1"></i>페이지 추가
+      </button>
+    </div>
+  </div>
+
+  <!-- 패널2: 채팅 패널 -->
+  <div class="chat-panel" id="chatPanel">
+    <div class="chat-header">
+      <div>
+        <span class="title"><i class="fas fa-comments me-1 text-primary"></i>AI 채팅</span>
+        <div style="font-size:0.72rem;color:#888;margin-top:2px">
+          편집 중: <span id="chatEditingPage" style="color:var(--primary);font-weight:600">페이지 선택 안됨</span>
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <span class="save-indicator" id="saveIndicator"></span>
+        <button class="btn btn-sm btn-outline-secondary p-1" style="font-size:0.7rem" onclick="toggleInplace()" id="btnInplace" title="인플레이스 편집">
+          <i class="fas fa-mouse-pointer"></i>
+        </button>
+      </div>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+      <div class="text-center text-muted py-4" style="font-size:0.82rem" id="chatPlaceholder">
+        <i class="fas fa-comments fa-2x mb-2" style="color:#ddd; display:block"></i>
+        페이지를 선택하거나 추가한 뒤<br>AI와 대화를 시작하세요.
+      </div>
+    </div>
+    <div class="chat-footer">
+      <div class="model-row">
+        <select id="modelSelect" onchange="selectedModel=this.value; onModelChange(this.value); showUsageForModel(this.value)">
+          <optgroup label="🟢 비전 모델 (이미지 ✅)">
+            <option value="gemini-2.5-flash" selected>Gemini 2.5 Flash (최신)</option>
+            <option value="gemini-2.0-flash">Gemini 2.0 Flash (안정)</option>
+          </optgroup>
+        </select>
+        <span id="usageBadge" class="badge bg-secondary">사용량 로딩중...</span>
+      </div>
+      <div class="attach-row" id="attachRow">
+        <button class="btn btn-sm btn-outline-secondary p-1 px-2" style="font-size:0.75rem" onclick="document.getElementById('fileInput').click()" title="이미지/파일 첨부">
+          <i class="fas fa-paperclip"></i>
+        </button>
+        <input type="file" id="fileInput" accept="image/*,.pdf,.txt,.md,.doc,.docx,.xlsx,.pptx" style="display:none" onchange="handleFileAttach(this)">
+        <!-- 참고 파일 선택 -->
+        <select id="refFileSelect" style="font-size:0.72rem;border:1px solid #ddd;border-radius:6px;padding:2px 6px" onchange="addRefFile(this)">
+          <option value="">📄 참고 파일...</option>
+          {% for f in files %}
+          <option value="{{ f.id }}">{{ f.original_filename }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div id="attachedChips" class="d-flex flex-wrap gap-1 mb-1"></div>
+      <textarea id="msgInput" rows="3" placeholder="페이지에 대해 설명하거나 수정을 요청하세요..." onkeydown="handleKey(event)"></textarea>
+      <div class="btn-row">
+        <button class="btn btn-outline-primary btn-send" id="btnSend" onclick="sendChat()">
+          <i class="fas fa-paper-plane me-1"></i>대화
+        </button>
+        <button class="btn-generate" id="btnGenerate" onclick="generatePage()" disabled title="요구사항 대화 후 준비되면 활성화됩니다">
+          <i class="fas fa-magic me-1"></i>HTML 생성
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 패널3: 프리뷰 -->
+  <div class="preview-panel">
+    <div class="preview-toolbar">
+      <button class="btn btn-sm btn-outline-secondary p-1 px-2" onclick="toggleSidebar()" title="사이드바 토글">
+        <i class="fas fa-bars"></i>
+      </button>
+      <button class="btn btn-sm btn-outline-secondary p-1 px-2" onclick="toggleChat()" title="채팅 패널 토글">
+        <i class="fas fa-comments"></i>
+      </button>
+      <span class="page-title-badge" id="currentPageBadge">페이지 선택 안됨</span>
+      <div class="ms-auto d-flex gap-2 align-items-center">
+        <button class="btn btn-sm btn-outline-info" style="font-size:0.75rem" onclick="showPageInfo()" id="btnPageInfo" title="페이지 생성 정보">
+          <i class="fas fa-info-circle me-1"></i>정보
+        </button>
+        <button class="btn btn-sm btn-outline-secondary" style="font-size:0.75rem" onclick="openVersionModal()" id="btnVersions" title="버전 이력">
+          <i class="fas fa-history me-1"></i>버전 이력
+        </button>
+        <button class="btn btn-sm btn-outline-warning" style="font-size:0.75rem" onclick="openHtmlEditor()" id="btnHtmlEditor" title="HTML 소스 직접 편집">
+          <i class="fas fa-code me-1"></i>HTML 편집
+        </button>
+        <button class="btn btn-sm btn-outline-secondary" style="font-size:0.75rem" onclick="saveCurrentHtml()" id="btnSaveHtml">
+          <i class="fas fa-save me-1"></i>저장
+        </button>
+        <a id="btnOpenPage" href="#" target="_blank" class="btn btn-sm btn-outline-success" style="font-size:0.75rem">
+          <i class="fas fa-external-link-alt me-1"></i>보기
+        </a>
+      </div>
+    </div>
+    <!-- 로딩 오버레이 -->
+    <div class="loading-overlay" id="loadingOverlay">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+        <div class="spinner-ring"></div>
+        <div>
+          <div style="font-size:0.9rem;color:#444;font-weight:600" id="loadingTitle">HTML 생성 중...</div>
+          <div style="font-size:0.75rem;color:#888;margin-top:2px" id="loadingSubtext">잠시만 기다려주세요</div>
+        </div>
+      </div>
+      <!-- 진행 지표 -->
+      <div style="display:flex;gap:24px;justify-content:center;margin:8px 0">
+        <div style="text-align:center">
+          <div style="font-size:1.2rem;font-weight:700;color:#3b82f6;line-height:1" id="loadingElapsed">0s</div>
+          <div style="font-size:0.65rem;color:#aaa;margin-top:1px">경과</div>
+        </div>
+        <div style="text-align:center">
+          <div style="font-size:1.2rem;font-weight:700;color:#10b981;line-height:1" id="loadingTokens">0</div>
+          <div style="font-size:0.65rem;color:#aaa;margin-top:1px">청크</div>
+        </div>
+      </div>
+      <!-- 단계 진행도 표시 -->
+      <div style="width:calc(100% - 40px);max-width:560px;margin:4px 0 8px">
+        <div id="loadingPhaseLabel"
+             style="font-size:0.78rem;color:#555;margin-bottom:5px;min-height:1.2em;transition:opacity 0.3s">
+          HTML 생성 준비 중...
+        </div>
+        <div style="background:#e8e8e8;border-radius:4px;height:5px;overflow:hidden">
+          <div id="loadingProgressBar"
+               style="height:100%;width:0%;background:linear-gradient(90deg,#667eea,#764ba2);transition:width 0.5s ease,background 0.3s">
+          </div>
+        </div>
+      </div>
+      <!-- 실시간 HTML 미리보기 -->
+      <div style="width:calc(100% - 40px);max-width:560px;flex:1;min-height:0;display:flex;flex-direction:column">
+        <div style="font-size:0.65rem;color:#bbb;margin-bottom:3px">실시간 미리보기</div>
+        <div style="flex:1;min-height:120px;max-height:300px;border:1px solid #e0e0e0;border-radius:6px;overflow:hidden;background:#fff;position:relative">
+          <iframe id="loadingPreviewFrame"
+            style="width:200%;height:200%;transform:scale(0.5);transform-origin:top left;border:none;pointer-events:none"
+            sandbox="allow-scripts"></iframe>
+        </div>
+      </div>
+    </div>
+    <iframe class="preview-iframe" id="previewFrame" sandbox="allow-scripts allow-same-origin"></iframe>
+  </div>
+
+</div>
+
+<!-- 인플레이스 편집 툴바 -->
+<div class="inplace-toolbar" id="inplaceToolbar">
+  <span style="font-size:0.78rem;opacity:0.7"><i class="fas fa-mouse-pointer me-1"></i>클릭하여 편집</span>
+  <button class="apply" onclick="applyInplace()"><i class="fas fa-check me-1"></i>적용</button>
+  <button class="cancel" onclick="cancelInplace()"><i class="fas fa-times me-1"></i>종료</button>
+</div>
+
+<!-- HTML 편집 모달 -->
+<div class="modal fade" id="htmlEditorModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-xl">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">
+          <i class="fas fa-code me-2 text-warning"></i>HTML 소스 편집
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body pt-2">
+        <div class="d-flex gap-2 mb-2 align-items-center">
+          <button class="btn btn-outline-secondary btn-sm" onclick="copyHtmlEditorCode()">
+            <i class="fas fa-copy me-1"></i>복사
+          </button>
+          <button class="btn btn-outline-secondary btn-sm" onclick="downloadHtmlEditorCode()">
+            <i class="fas fa-download me-1"></i>다운로드
+          </button>
+          <button class="btn btn-outline-info btn-sm" onclick="previewHtmlEditorCode()">
+            <i class="fas fa-eye me-1"></i>미리보기 반영
+          </button>
+          <span class="text-muted small ms-auto" id="htmlEditorSize"></span>
+        </div>
+        <textarea id="htmlEditorArea"
+          class="form-control font-monospace"
+          rows="24"
+          style="font-size:0.78rem;resize:vertical;white-space:pre;overflow-x:auto"
+          spellcheck="false"
+          placeholder="HTML 코드를 입력하세요..."></textarea>
+      </div>
+      <div class="modal-footer">
+        <span class="text-muted small me-auto" id="htmlEditorStatus"></span>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">닫기</button>
+        <button type="button" class="btn btn-warning fw-bold" onclick="saveHtmlEditorCode()">
+          <i class="fas fa-save me-1"></i>저장 &amp; 적용
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 페이지 정보 모달 -->
+<div class="modal fade" id="pageInfoModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:440px">
+    <div class="modal-content">
+      <div class="modal-header py-2">
+        <h6 class="modal-title fw-bold">
+          <i class="fas fa-info-circle me-2 text-info"></i>페이지 생성 정보
+        </h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" style="font-size:0.84rem">
+        <table class="table table-sm mb-0">
+          <tr>
+            <th style="width:90px;color:#888;font-weight:600">🤖 모델</th>
+            <td id="infoModel">—</td>
+          </tr>
+          <tr>
+            <th style="color:#888;font-weight:600">✏️ 요청 내용</th>
+            <td id="infoRequest" style="white-space:pre-wrap;font-size:0.8rem">—</td>
+          </tr>
+          <tr>
+            <th style="color:#888;font-weight:600">🎨 AI 컨셉</th>
+            <td id="infoConcept" style="font-size:0.8rem">—</td>
+          </tr>
+          <tr>
+            <th style="color:#888;font-weight:600">⚡ 토큰</th>
+            <td id="infoTokens" style="font-size:0.8rem">—</td>
+          </tr>
+          <tr>
+            <th style="color:#888;font-weight:600">⏱️ 생성 시간</th>
+            <td id="infoElapsed" style="font-size:0.8rem">—</td>
+          </tr>
+          <tr>
+            <th style="color:#888;font-weight:600">🕒 생성 시각</th>
+            <td id="infoDate">—</td>
+          </tr>
+        </table>
+        <div id="infoNoMeta" class="text-muted text-center py-3" style="display:none;font-size:0.8rem">
+          <i class="fas fa-info-circle me-1"></i>
+          이전에 생성된 페이지로 정보가 없습니다.<br>
+          재생성 시 자동으로 저장됩니다.
+        </div>
+      </div>
+      <div class="modal-footer py-2">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">닫기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 버전 이력 모달 -->
+<div class="modal fade" id="versionModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-xl">
+    <div class="modal-content" style="height:80vh">
+      <div class="modal-header py-2">
+        <h6 class="modal-title fw-bold">
+          <i class="fas fa-history me-2 text-secondary"></i>버전 이력
+        </h6>
+        <span id="versionPageName" class="badge bg-light text-dark ms-2" style="font-size:0.78rem"></span>
+        <button type="button" class="btn-close ms-auto" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body p-0 d-flex overflow-hidden" style="min-height:0">
+        <!-- 좌: 버전 목록 -->
+        <div style="width:240px;min-width:240px;border-right:1px solid #e0e0e0;overflow-y:auto;background:#f8f9fa">
+          <div id="versionListItems" style="padding:8px"></div>
+        </div>
+
+        <!-- 우: 미리보기 -->
+        <div style="flex:1;display:flex;flex-direction:column;overflow:hidden">
+          <!-- 버전 정보 바 -->
+          <div id="versionInfoBar" style="padding:8px 14px;background:#fff;border-bottom:1px solid #e0e0e0;font-size:0.78rem;color:#555;flex-shrink:0">
+            버전을 선택하세요
+          </div>
+          <!-- 미리보기 iframe -->
+          <iframe id="versionPreviewFrame" style="flex:1;border:none;background:#fff" sandbox="allow-scripts allow-same-origin"></iframe>
+        </div>
+      </div>
+
+      <div class="modal-footer py-2 justify-content-between">
+        <span id="versionApplyInfo" class="text-muted small"></span>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">닫기</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="applyVersion()" id="btnApplyVersion" disabled>
+            <i class="fas fa-check me-1"></i>이 버전으로 적용
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 페이지 추가 모달 -->
+<div class="modal fade" id="addPageModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header py-2">
+        <h6 class="modal-title fw-bold">
+          <i class="fas fa-plus-circle me-2 text-primary"></i>페이지 추가
+        </h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        <!-- 탭 -->
+        <ul class="nav nav-tabs mb-3" id="addPageTabs">
+          <li class="nav-item">
+            <a class="nav-link active" href="#tabNewPage" data-bs-toggle="tab">
+              <i class="fas fa-file me-1"></i>새 빈 페이지
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#tabImportPage" data-bs-toggle="tab">
+              <i class="fas fa-copy me-1"></i>프로젝트에서 가져오기
+            </a>
+          </li>
+        </ul>
+
+        <div class="tab-content">
+          <!-- 탭 1: 새 빈 페이지 -->
+          <div class="tab-pane fade show active" id="tabNewPage">
+            <div class="mb-3">
+              <label class="form-label small fw-bold">페이지 이름</label>
+              <input type="text" id="newPageNameInput" class="form-control"
+                     placeholder="예: 메인 페이지, 로그인, 대시보드"
+                     onkeydown="if(event.key==='Enter') confirmAddNewPage()">
+            </div>
+            <button class="btn btn-primary w-100" onclick="confirmAddNewPage()">
+              <i class="fas fa-plus me-1"></i>빈 페이지 만들기
+            </button>
+          </div>
+
+          <!-- 탭 2: 가져오기 -->
+          <div class="tab-pane fade" id="tabImportPage">
+            <!-- 프로젝트 선택 -->
+            <div class="mb-3">
+              <label class="form-label small fw-bold">프로젝트 선택</label>
+              <select id="importProjectSelect" class="form-select form-select-sm"
+                      onchange="loadImportPageList(this.value)">
+                <option value="">-- 프로젝트를 선택하세요 --</option>
+              </select>
+            </div>
+
+            <!-- 페이지 목록 -->
+            <div id="importPageList"
+                 style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;max-height:340px;overflow-y:auto">
+              <div class="text-center text-muted py-4 col-span-all" style="grid-column:1/-1;font-size:0.82rem">
+                프로젝트를 선택하면 페이지 목록이 표시됩니다.
+              </div>
+            </div>
+
+            <!-- 선택된 페이지 미리보기 -->
+            <div id="importPreviewWrap" style="display:none;margin-top:12px">
+              <div class="fw-bold small mb-1">선택한 페이지 미리보기</div>
+              <div style="height:180px;border:1px solid #ddd;border-radius:6px;overflow:hidden">
+                <iframe id="importPreviewFrame" style="width:200%;height:200%;transform:scale(0.5);transform-origin:top left;border:none" sandbox="allow-same-origin"></iframe>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer py-2">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">취소</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="confirmImportPage()" id="btnConfirmImport" disabled>
+          <i class="fas fa-copy me-1"></i>이 페이지 가져오기
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index:9999">
+  <div id="toast" class="toast align-items-center text-white border-0">
+    <div class="d-flex">
+      <div class="toast-body" id="toastMsg">완료</div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// ── 상태 ────────────────────────────────────────────
+const PROJECT_ID = {{ project.id | tojson }};
+let project = {{ project_json | tojson }};
+let selectedModel = 'gemini-2.5-flash';
+let currentPageId = null;
+let currentPageUuid = null;
+let sessionId = null;
+let attachedImages = [];
+let attachedFileIds = [];
+let inplaceActive = false;
+let busy = false;
+
+// 모델 변경 시 이미지 첨부 활성화/비활성화
+function onModelChange(modelId) {
+  const isVisionModel = modelId.includes('vision') || modelId.includes('gemini') || modelId.includes('llama-4');
+  const fileBtn = document.querySelector('[onclick="document.getElementById(\'fileInput\').click()"]');
+  const fileInput = document.getElementById('fileInput');
+
+  if (isVisionModel) {
+    fileBtn.style.opacity = '1';
+    fileBtn.style.pointerEvents = 'auto';
+    fileBtn.title = '이미지/파일 첨부 ✅';
+    fileBtn.style.color = '#28a745';
+  } else {
+    fileBtn.style.opacity = '0.5';
+    fileBtn.style.pointerEvents = 'none';
+    fileBtn.title = '이 모델은 이미지를 지원하지 않습니다. 비전 모델을 선택해주세요.';
+    fileBtn.style.color = '#dc3545';
+
+    if (attachedImages.length > 0) {
+      attachedImages = [];
+      document.getElementById('attachedChips').innerHTML = '';
+      showToast('텍스트 모델은 이미지를 지원하지 않아 첨부 이미지가 제거되었습니다.', 'warning');
+    }
+  }
+}
+
+// ── 공개 링크 ────────────────────────────────────────
+let isPublic = project.is_public || false;
+
+function updatePublishUI() {
+  const btn = document.getElementById('btnPublish');
+  const label = document.getElementById('publishLabel');
+  const linkBtn = document.getElementById('btnCopyLink');
+  if (isPublic) {
+    label.textContent = '비공개로 전환';
+    btn.style.background = 'rgba(16,185,129,0.3)';
+    linkBtn.style.display = '';
+  } else {
+    label.textContent = '공개';
+    btn.style.background = 'rgba(255,255,255,0.15)';
+    linkBtn.style.display = 'none';
+  }
+}
+
+async function togglePublic() {
+  const next = !isPublic;
+  try {
+    const r = await fetch(`/api/projects/${PROJECT_ID}/visibility`, {
+      method: 'PUT', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({is_public: next})
+    });
+    if (!r.ok) throw new Error('서버 오류');
+    isPublic = next;
+    updatePublishUI();
+    showToast(isPublic ? '✅ 프로젝트가 공개되었습니다.' : '🔒 비공개로 전환되었습니다.');
+  } catch(e) {
+    showToast('공개 전환 실패: ' + e.message, 'danger');
+  }
+}
+
+function copyProjectLink() {
+  const url = window.location.origin + '/p/' + project.uuid;
+  navigator.clipboard.writeText(url).then(() => {
+    showToast('🔗 공개 링크가 복사되었습니다.');
+  }).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = url;
+    document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+    showToast('🔗 링크 복사 완료');
+  });
+}
+
+// ── 초기화 ──────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  renderPageList();
+  loadUsage();
+  updatePublishUI();
+  onModelChange(selectedModel);
+  if (project.pages && project.pages.length > 0) {
+    selectPage(project.pages[0].id, project.pages[0].uuid);
+  }
+});
+
+// ── 페이지 사이드바 ─────────────────────────────────
+function renderPageList() {
+  const list = document.getElementById('pageList');
+  if (!list) { console.error('[renderPageList] pageList 요소 없음!'); return; }
+  list.innerHTML = '';
+  const pages = project.pages || [];
+  if (pages.length === 0) {
+    list.innerHTML = '<div style="padding:12px;font-size:0.75rem;color:#666;text-align:center">페이지가 없습니다</div>';
+    return;
+  }
+  pages.forEach(pg => {
+    const div = document.createElement('div');
+    div.className = 'page-item' + (pg.id === currentPageId ? ' active' : '');
+    div.dataset.pageId = pg.id;
+    const label = pg.page_name || pg.title || '페이지 ' + pg.id;
+    div.innerHTML = `
+      <i class="fas fa-file-alt page-icon"></i>
+      <span class="page-label" title="${label}">${label}</span>
+      <span class="page-rename" onclick="startRenamePage(event,${pg.id})" title="이름 변경"><i class="fas fa-pencil-alt"></i></span>
+      <span class="page-del" onclick="removePage(event,${pg.id})" title="삭제">✕</span>`;
+    div.addEventListener('click', () => selectPage(pg.id, pg.uuid));
+    list.appendChild(div);
+  });
+}
+
+function selectPage(pageId, pageUuid) {
+  if (busy) return;
+  currentPageId = pageId;
+  currentPageUuid = pageUuid;
+  sessionId = null;
+  clearAttach();
+  document.querySelectorAll('.page-item').forEach(el => {
+    el.classList.toggle('active', Number(el.dataset.pageId) === pageId);
+  });
+  const pg = project.pages.find(p => p.id === pageId);
+  const name = pg ? pg.page_name : '페이지';
+  document.getElementById('currentPageBadge').textContent = name;
+  document.getElementById('chatEditingPage').textContent = name;
+  const placeholder = document.getElementById('chatPlaceholder');
+  if (placeholder) placeholder.style.display = 'none';
+  setSaveIndicator('');
+  clearAttach();
+  loadChatHistory(pageId);
+  loadPreview(pageId);
+  document.getElementById('btnGenerate').disabled = true;
+  const readyBtn = document.getElementById('readyGenerateBtn');
+  if (readyBtn) readyBtn.remove();
+  const vModal = bootstrap.Modal.getInstance(document.getElementById('versionModal'));
+  if (vModal) vModal.hide();
+  if (pageUuid) document.getElementById('btnOpenPage').href = '/page/' + pageUuid;
+}
+
+async function loadPreview(pageId) {
+  try {
+    const r = await fetch(`/api/pages/${pageId}`, {cache: 'no-store'});
+    if (!r.ok) {
+      console.error(`❌ [loadPreview] API 오류: /api/pages/${pageId} 반환 ${r.status}`);
+      return;
+    }
+
+    const data = await r.json();
+
+    if (data.uuid) {
+      currentPageUuid = data.uuid;
+      document.getElementById('btnOpenPage').href = '/page/' + data.uuid;
+    }
+
+    const html = data.html_content;
+
+    if (html && html !== '<!-- 빈 페이지 -->' && html.trim()) {
+      setPreviewHtml(html);
+    } else {
+      document.getElementById('previewFrame').srcdoc = '<html><body style="background:#fff"><p style="padding:20px;color:#999">아직 HTML이 생성되지 않았습니다</p></body></html>';
+    }
+
+    attachedImages = [];
+    displayRefImagesBadge(data.reference_images);
+  } catch(e) {
+    console.error('❌ [loadPreview] 예외 발생:', e);
+  }
+}
+
+async function loadChatHistory(pageId) {
+  const box = document.getElementById('chatMessages');
+
+  try {
+    const r = await fetch(`/api/pages/${pageId}/history`, {cache: 'no-store'});
+
+    if (!r.ok) {
+      box.innerHTML = `<div class="text-center text-muted py-4" style="font-size:0.82rem" id="chatPlaceholder">
+        <i class="fas fa-exclamation-triangle fa-2x mb-2" style="color:#f88; display:block"></i>
+        채팅 히스토리를 불러올 수 없습니다
+      </div>`;
+      return;
+    }
+
+    const msgs = await r.json();
+    box.innerHTML = '';
+
+    if (msgs.length === 0) {
+      box.innerHTML = `<div class="text-center text-muted py-4" style="font-size:0.82rem" id="chatPlaceholder">
+        <i class="fas fa-comments fa-2x mb-2" style="color:#ddd; display:block"></i>
+        페이지를 선택한 뒤<br>AI와 대화를 시작하세요.
+      </div>`;
+      return;
+    }
+
+    msgs.forEach(m => {
+      if (m.role === 'user') appendBubble('user', m.content);
+      else if (m.role === 'assistant' && m.msg_type !== 'HTML')
+        appendBubble('assistant', m.content, m.model_name);
+      else if (m.role === 'assistant' && m.msg_type === 'HTML')
+        appendBubble('assistant', '✅ HTML 페이지가 생성되었습니다.', m.model_name);
+    });
+  } catch(e) {
+    console.error('❌ [loadChatHistory] 예외 발생:', e);
+    box.innerHTML = `<div class="text-center text-muted py-4" style="font-size:0.82rem">
+      <i class="fas fa-exclamation-circle fa-2x mb-2" style="color:#f88; display:block"></i>
+      채팅 데이터를 불러오는 중 오류 발생
+    </div>`;
+  }
+}
+
+// ── 페이지 추가 / 삭제 ──────────────────────────────
+function addPage() {
+  loadImportProjectList();
+  new bootstrap.Modal(document.getElementById('addPageModal')).show();
+}
+
+async function removePage(e, pageId) {
+  e.stopPropagation();
+  if (!confirm('이 페이지를 삭제하시겠습니까?')) return;
+  try {
+    const r = await fetch(`/api/projects/${PROJECT_ID}/pages/${pageId}`, {method:'DELETE'});
+    if (!r.ok) throw new Error(`HTTP ${r.status}: ${r.statusText}`);
+    const updatedProject = await r.json();
+    project = updatedProject;
+    if (Number(currentPageId) === Number(pageId)) {
+      currentPageId = null; currentPageUuid = null;
+      document.getElementById('previewFrame').srcdoc = '';
+      document.getElementById('chatMessages').innerHTML = '';
+      document.getElementById('currentPageBadge').textContent = '페이지 선택 안됨';
+      document.getElementById('btnGenerate').disabled = true;
+      if (project.pages && project.pages.length > 0) {
+        setTimeout(() => selectPage(project.pages[0].id, project.pages[0].uuid), 100);
+      }
+    }
+    renderPageList();
+    showToast('페이지가 삭제되었습니다.');
+  } catch(e) {
+    showToast('삭제 실패: ' + e.message, 'danger');
+  }
+}
+
+// ── 페이지 이름 변경 ──────────────────────────────────
+function startRenamePage(e, pageId) {
+  e.stopPropagation();
+  const item = e.target.closest('.page-item');
+  const labelSpan = item.querySelector('.page-label');
+  const currentName = labelSpan.textContent;
+
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.value = currentName;
+  input.style.cssText = 'flex:1;background:transparent;border:none;border-bottom:1px solid #667eea;color:inherit;font-size:0.83rem;padding:0 2px;outline:none;min-width:0;width:0;';
+  labelSpan.replaceWith(input);
+  input.focus();
+  input.select();
+
+  let saved = false;
+  const save = async () => {
+    if (saved) return;
+    saved = true;
+    const newName = input.value.trim();
+    if (!newName || newName === currentName) {
+      input.replaceWith(labelSpan);
+      return;
+    }
+    try {
+      const r = await fetch(`/api/projects/${PROJECT_ID}/pages/${pageId}/rename`, {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({page_name: newName})
+      });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const pg = project.pages.find(function(p) { return p.id === pageId; });
+      if (pg) pg.page_name = newName;
+      renderPageList();
+      if (pageId === currentPageId) {
+        document.getElementById('currentPageBadge').textContent = newName;
+        document.getElementById('chatEditingPage').textContent = newName;
+      }
+      showToast('페이지 이름이 변경되었습니다.');
+    } catch(err) {
+      input.replaceWith(labelSpan);
+      showToast('이름 변경 실패', 'danger');
+    }
+  };
+  input.addEventListener('blur', save);
+  input.addEventListener('keydown', function(ev) {
+    if (ev.key === 'Enter') { ev.preventDefault(); input.blur(); }
+    if (ev.key === 'Escape') {
+      saved = true;
+      input.replaceWith(labelSpan);
+    }
+  });
+}
+
+// ── 채팅 (텍스트 대화) ──────────────────────────────
+function sendChat() {
+  const msg = document.getElementById('msgInput').value.trim();
+  if (!msg || busy) return;
+  if (!currentPageId && !sessionId) sessionId = crypto.randomUUID();
+  saveInputHistory(msg);
+  appendBubble('user', msg);
+  document.getElementById('msgInput').value = '';
+  setBusy(true);
+
+  const req = {
+    message: msg, model_id: selectedModel,
+    page_id: currentPageId, session_id: sessionId,
+    images: attachedImages.map(a => a.base64),
+    file_ids: attachedFileIds
+  };
+  clearAttach();
+
+  const streamBubble = appendBubble('assistant', '', selectedModel, true);
+  let isReadyToGenerate = false;
+  readSseStream('/api/chat/talk', req, {
+    onStatus(text) {
+      streamBubble.querySelector('.msg-content').textContent = text;
+    },
+    onToken(token, fullText) {
+      const readyMatch = fullText.match(/\n\[READY_TO_GENERATE\]\s*$/);
+      if (readyMatch) {
+        isReadyToGenerate = true;
+        document.getElementById('btnGenerate').disabled = false;
+        fullText = fullText.replace(/\n?\[READY_TO_GENERATE\]\s*$/, '').trim();
+        setTimeout(() => appendGenerateButton(), 100);
+      }
+      streamBubble.querySelector('.msg-content').textContent = fullText;
+      streamBubble.scrollIntoView({block: 'end'});
+    },
+    onComplete(payload) {
+      if (!currentPageId && payload.session_id) sessionId = payload.session_id;
+      const text = payload.text || '';
+
+      const htmlDocIdx = text.search(/<!DOCTYPE\s+html/i);
+      const htmlTagIdx = text.search(/<html\b/i);
+      const htmlStartIdx = htmlDocIdx >= 0 ? htmlDocIdx : htmlTagIdx;
+
+      if (htmlStartIdx >= 0) {
+        const htmlPart = text.slice(htmlStartIdx);
+        const textPart = text.slice(0, htmlStartIdx).replace(/<!--[\s\S]*?-->/g, '').trim();
+        streamBubble.querySelector('.msg-content').textContent =
+          textPart || '✅ HTML 페이지가 생성되었습니다.';
+        setPreviewHtml(htmlPart);
+        setSaveIndicator('변경됨 (미저장)');
+        if (currentPageId) {
+          const chatMeta = JSON.stringify({
+            model: selectedModel,
+            user_request: req.message || '(채팅 기반 생성)',
+            generated_at: new Date().toISOString(),
+            source: 'chat'
+          });
+          fetch(`/api/pages/${currentPageId}/html`, {
+            method: 'PUT',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({html_content: htmlPart, generation_meta: chatMeta})
+          }).then(r => {
+            if (r.ok) {
+              setSaveIndicator('저장됨');
+              loadPreview(currentPageId);
+              document.getElementById('btnGenerate').disabled = false;
+            }
+          }).catch(e => console.error('[sendChat] HTML 저장 오류:', e));
+        }
+      } else {
+        if (text) streamBubble.querySelector('.msg-content').textContent = text;
+      }
+      streamBubble.classList.remove('streaming');
+      setBusy(false);
+      loadUsage();
+    },
+    onError(msg) {
+      streamBubble.querySelector('.msg-content').textContent = '❌ ' + msg;
+      streamBubble.classList.remove('streaming');
+      setBusy(false);
+      showErrorModal('대화 오류', msg);
+    }
+  });
+}
+
+// ── 공통 SSE 스트림 리더 ──────────────────────────────
+function readSseStream(url, reqBody, {onToken, onComplete, onError, onStatus} = {}) {
+  fetch(url, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'Accept': 'text/event-stream'},
+    body: JSON.stringify(reqBody)
+  }).then(async res => {
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      if (onError) onError(`HTTP ${res.status}: ${text}`);
+      return;
+    }
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '', fullText = '', eventName = '', data = '';
+    let streamFinished = false;
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, {stream: true});
+      const parts = buf.split('\n\n');
+      buf = parts.pop();
+      for (const part of parts) {
+        eventName = ''; data = '';
+        for (const l of part.split('\n')) {
+          if (l.startsWith('event:')) eventName = l.slice(6).trim();
+          else if (l.startsWith('data:')) data = l.slice(5).trim();
+        }
+        if (eventName === 'status' && onStatus) onStatus(data);
+        else if (eventName === 'token' && onToken) { fullText += data; onToken(data, fullText); }
+        else if (eventName === 'complete') {
+          streamFinished = true;
+          try { if (onComplete) onComplete(JSON.parse(data)); } catch(e) { if (onComplete) onComplete({}); }
+        }
+        else if (eventName === 'error') {
+          streamFinished = true;
+          if (onError) onError(data);
+        }
+      }
+    }
+    if (!streamFinished && onError) onError('서버 연결이 예기치 않게 종료되었습니다. 다시 시도해 주세요.');
+  }).catch(err => { if (onError) onError(err.message); });
+}
+
+// ── HTML 생성 ────────────────────────────────────────
+function generatePage() {
+  if (!currentPageId) {
+    showToast('왼쪽 사이드바에서 편집할 페이지를 먼저 선택하세요.', 'warning');
+    return;
+  }
+  if (busy) return;
+
+  const msg = document.getElementById('msgInput').value.trim();
+
+  let displayMsg = '';
+  if (msg) {
+    displayMsg = msg;
+    saveInputHistory(msg);
+  } else {
+    if (attachedImages.length > 0 || attachedFileIds.length > 0) {
+      const attachInfo = [];
+      if (attachedImages.length > 0) attachInfo.push(`이미지 ${attachedImages.length}개`);
+      if (attachedFileIds.length > 0) attachInfo.push(`파일 ${attachedFileIds.length}개`);
+      displayMsg = `[${attachInfo.join(', ')}] 기존 대화와 함께 HTML 생성`;
+    } else {
+      displayMsg = '[기존 대화 기반] HTML 재생성';
+    }
+  }
+
+  appendBubble('user', displayMsg);
+  document.getElementById('msgInput').value = '';
+  setLoading(true, 'HTML을 생성하고 있습니다...');
+  resetPhaseState();
+
+  const req = {
+    message: msg || '',
+    model_id: selectedModel,
+    page_id: currentPageId,
+    session_id: sessionId,
+    file_ids: attachedFileIds,
+    images: attachedImages.map(a => a.base64)
+  };
+
+  let tokenCount = 0;
+
+  readSseStream('/api/chat/stream', req, {
+    onStatus(text) {
+      document.getElementById('loadingSubtext').textContent = text;
+    },
+    onToken(token, fullText) {
+      tokenCount++;
+      detectPhase(token);
+      document.getElementById('loadingTokens').textContent = tokenCount;
+      if (tokenCount % 3 === 0 || tokenCount <= 2) {
+        document.getElementById('loadingPreviewFrame').srcdoc = fullText;
+      }
+    },
+    async onComplete(payload) {
+      if (payload.html) setPreviewHtml(payload.html);
+      appendBubble('assistant',
+        `✅ HTML이 생성되었습니다. (${payload.token_count || tokenCount}토큰, ${payload.model_name || selectedModel})`);
+      setSaveIndicator('저장됨');
+      const bar = document.getElementById('loadingProgressBar');
+      if (bar) {
+        bar.style.width = '100%';
+        bar.style.background = '#28a745';
+      }
+      document.getElementById('loadingPhaseLabel').textContent = '✅ 생성 완료!';
+      await new Promise(r => setTimeout(r, 400));
+      setLoading(false);
+      loadUsage();
+
+      if (currentPageId && attachedImages.length > 0) {
+        const imageBase64s = attachedImages.map(img => img.base64);
+        try {
+          const r = await fetch(`/api/pages/${currentPageId}/reference-images`, {
+            method: 'PUT',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ images: imageBase64s })
+          });
+          if (!r.ok) console.warn(`⚠️ [onComplete] 이미지 저장 실패: ${r.status}`);
+        } catch(e) {
+          console.error('[onComplete] 이미지 저장 오류:', e);
+        }
+      }
+
+      if (currentPageId) loadPreview(currentPageId);
+    },
+    onError(msg) {
+      showErrorModal('HTML 생성 오류', msg);
+      setLoading(false);
+    }
+  });
+}
+
+// ── 프리뷰 ──────────────────────────────────────────
+function setPreviewHtml(html) {
+  const frame = document.getElementById('previewFrame');
+  frame.srcdoc = html;
+}
+
+async function saveCurrentHtml() {
+  if (!currentPageId) { showToast('저장할 페이지가 선택되지 않았습니다.', 'warning'); return; }
+  try {
+    const frame = document.getElementById('previewFrame');
+    const html = frame.contentDocument.documentElement.outerHTML;
+    await fetch(`/api/pages/${currentPageId}/html`, {
+      method: 'PUT',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({html_content: html})
+    });
+    setSaveIndicator('저장됨');
+    showToast('저장되었습니다.');
+  } catch(e) { showToast('저장 실패', 'danger'); }
+}
+
+// ── HTML 에디터 모달 ─────────────────────────────────
+function openHtmlEditor() {
+  if (!currentPageId) { showToast('페이지를 먼저 선택하세요.', 'warning'); return; }
+  const frame = document.getElementById('previewFrame');
+  const html = frame.contentDocument
+    ? frame.contentDocument.documentElement.outerHTML
+    : (frame.srcdoc || '');
+  const area = document.getElementById('htmlEditorArea');
+  area.value = html;
+  updateHtmlEditorSize(html);
+  document.getElementById('htmlEditorStatus').textContent = '';
+  new bootstrap.Modal(document.getElementById('htmlEditorModal')).show();
+}
+
+function updateHtmlEditorSize(html) {
+  const src = html || document.getElementById('htmlEditorArea').value;
+  const kb = (new Blob([src]).size / 1024).toFixed(1);
+  document.getElementById('htmlEditorSize').textContent =
+    `${kb} KB · ${src.length.toLocaleString()}자`;
+}
+
+async function saveHtmlEditorCode() {
+  if (!currentPageId) { showToast('페이지가 선택되지 않았습니다.', 'warning'); return; }
+  const html = document.getElementById('htmlEditorArea').value.trim();
+  if (!html) { showToast('HTML 내용이 비어있습니다.', 'warning'); return; }
+  const statusEl = document.getElementById('htmlEditorStatus');
+  statusEl.textContent = '저장 중...';
+  try {
+    const r = await fetch(`/api/pages/${currentPageId}/html`, {
+      method: 'PUT',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({html_content: html})
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    setPreviewHtml(html);
+    setSaveIndicator('저장됨');
+    statusEl.textContent = '✅ 저장 완료';
+    showToast('HTML이 저장되었습니다.');
+    bootstrap.Modal.getInstance(document.getElementById('htmlEditorModal'))?.hide();
+  } catch(e) {
+    statusEl.textContent = '❌ 저장 실패: ' + e.message;
+    showToast('저장 실패: ' + e.message, 'danger');
+  }
+}
+
+function previewHtmlEditorCode() {
+  const html = document.getElementById('htmlEditorArea').value.trim();
+  if (!html) return;
+  setPreviewHtml(html);
+  showToast('미리보기에 반영되었습니다. (저장은 별도로 필요)');
+  updateHtmlEditorSize(html);
+}
+
+function copyHtmlEditorCode() {
+  const html = document.getElementById('htmlEditorArea').value;
+  navigator.clipboard.writeText(html).then(() => showToast('클립보드에 복사되었습니다.'));
+}
+
+function downloadHtmlEditorCode() {
+  const html = document.getElementById('htmlEditorArea').value;
+  const pageName = document.getElementById('currentPageBadge').textContent || 'page';
+  const blob = new Blob([html], {type: 'text/html'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = pageName.replace(/[^a-zA-Z0-9가-힣]/g, '_') + '.html';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// ── [READY_TO_GENERATE] 신호 후 생성 버튼 표시 ─────────────
+function appendGenerateButton() {
+  if (document.getElementById('readyGenerateBtn')) return;
+
+  const wrap = document.createElement('div');
+  wrap.id = 'readyGenerateBtn';
+  wrap.style.cssText = 'text-align:center;margin:8px 0 4px';
+
+  const btn = document.createElement('button');
+  btn.className = 'btn btn-success btn-sm px-3';
+  btn.style.fontSize = '0.82rem';
+  btn.innerHTML = '<i class="fas fa-magic me-1"></i>지금 HTML 생성하기';
+  btn.onclick = () => {
+    wrap.remove();
+    generatePage();
+  };
+
+  wrap.appendChild(btn);
+  document.getElementById('chatMessages').appendChild(wrap);
+  document.getElementById('chatMessages').scrollTop = 999999;
+}
+
+async function showPageInfo() {
+  if (!currentPageId) return showToast('페이지를 먼저 선택해주세요.', 'warning');
+  try {
+    const res  = await fetch(`/api/pages/${currentPageId}`);
+    const data = await res.json();
+    const tableEl  = document.querySelector('#pageInfoModal table');
+    const noMetaEl = document.getElementById('infoNoMeta');
+
+    if (!data.generation_meta) {
+      tableEl.style.display  = 'none';
+      noMetaEl.style.display = '';
+    } else {
+      const meta = JSON.parse(data.generation_meta);
+      tableEl.style.display  = '';
+      noMetaEl.style.display = 'none';
+      document.getElementById('infoModel').textContent   = meta.model      || '—';
+      document.getElementById('infoRequest').textContent = meta.user_request || '—';
+      document.getElementById('infoConcept').textContent = meta.ai_concept  || '컨셉 정보 없음 (이전 버전)';
+      document.getElementById('infoTokens').textContent  = meta.token_count != null ? `${meta.token_count} 토큰` : '—';
+      document.getElementById('infoElapsed').textContent = meta.elapsed_ms != null ? `${(meta.elapsed_ms / 1000).toFixed(1)}초` : '—';
+      document.getElementById('infoDate').textContent    = meta.generated_at
+          ? meta.generated_at.substring(0, 16).replace('T', ' ')
+          : '—';
+    }
+    new bootstrap.Modal(document.getElementById('pageInfoModal')).show();
+  } catch(e) {
+    showToast('정보 로드 실패: ' + e.message, 'danger');
+  }
+}
+
+// ── 인플레이스 편집 ─────────────────────────────────
+function toggleInplace() {
+  if (inplaceActive) cancelInplace();
+  else startInplace();
+}
+
+function startInplace() {
+  const frame = document.getElementById('previewFrame');
+  const doc = frame.contentDocument;
+  if (!doc) { showToast('미리보기 콘텐츠가 없습니다.', 'warning'); return; }
+  inplaceActive = true;
+  document.getElementById('inplaceToolbar').classList.add('show');
+  document.getElementById('btnInplace').classList.add('btn-primary');
+  document.getElementById('btnInplace').classList.remove('btn-outline-secondary');
+
+  const style = doc.createElement('style');
+  style.id = '__inplace_style';
+  style.textContent = `
+    [data-inplace-hover]:hover { outline: 2px dashed #667eea !important; cursor: pointer !important; }
+    [contenteditable="true"] { outline: 2px solid #667eea !important; background: rgba(102,126,234,0.05) !important; }
+  `;
+  doc.head.appendChild(style);
+
+  doc.body.querySelectorAll('*').forEach(el => {
+    el.dataset.inplaceHover = '1';
+    el.addEventListener('click', inplaceClickHandler, true);
+  });
+}
+
+function inplaceClickHandler(e) {
+  e.preventDefault(); e.stopPropagation();
+  const frame = document.getElementById('previewFrame');
+  const doc = frame.contentDocument;
+  doc.querySelectorAll('[contenteditable="true"]').forEach(el => el.removeAttribute('contenteditable'));
+  e.currentTarget.setAttribute('contenteditable', 'true');
+  e.currentTarget.focus();
+}
+
+function applyInplace() {
+  const frame = document.getElementById('previewFrame');
+  const doc = frame.contentDocument;
+  doc.querySelectorAll('[contenteditable="true"]').forEach(el => el.removeAttribute('contenteditable'));
+  cancelInplace(false);
+  setSaveIndicator('변경됨 (미저장)');
+  showToast('편집이 적용되었습니다. 저장 버튼으로 저장하세요.');
+}
+
+function cancelInplace(cleanup = true) {
+  inplaceActive = false;
+  document.getElementById('inplaceToolbar').classList.remove('show');
+  document.getElementById('btnInplace').classList.remove('btn-primary');
+  document.getElementById('btnInplace').classList.add('btn-outline-secondary');
+  if (!cleanup) return;
+  try {
+    const doc = document.getElementById('previewFrame').contentDocument;
+    const s = doc.getElementById('__inplace_style');
+    if (s) s.remove();
+    doc.body.querySelectorAll('[data-inplace-hover]').forEach(el => {
+      el.removeAttribute('contenteditable');
+      delete el.dataset.inplaceHover;
+      el.removeEventListener('click', inplaceClickHandler, true);
+    });
+  } catch(e) {}
+}
+
+// ── 첨부 ─────────────────────────────────────────────
+async function handleFileAttach(input) {
+  const file = input.files[0];
+  input.value = '';
+  if (!file) return;
+
+  const isImage = file.type.startsWith('image/');
+  const sizeKB = (file.size / 1024).toFixed(0);
+  showToast(`📤 ${file.name} (${sizeKB}KB) 업로드 중...`);
+
+  try {
+    const formData = new FormData();
+    formData.append('file', file);
+    const r = await fetch('/api/files', {method: 'POST', body: formData});
+    if (!r.ok) throw new Error('서버 오류 ' + r.status);
+    const fileDto = await r.json();
+    if (fileDto.error) throw new Error(fileDto.error);
+
+    const sel = document.getElementById('refFileSelect');
+    if (!Array.from(sel.options).some(o => o.value == fileDto.id)) {
+      const opt = document.createElement('option');
+      opt.value = fileDto.id;
+      opt.textContent = fileDto.original_filename;
+      sel.appendChild(opt);
+    }
+
+    if (isImage) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        const pure64 = e.target.result.split(',')[1];
+        if (!pure64) return;
+        attachedImages.push({base64: pure64, name: file.name});
+        addChip('🖼️ ' + file.name, () => {
+          attachedImages = attachedImages.filter(a => a.name !== file.name);
+          attachedFileIds = attachedFileIds.filter(id => id !== Number(fileDto.id));
+        });
+      };
+      reader.readAsDataURL(file);
+    } else {
+      addChip('📄 ' + file.name, () => {
+        attachedFileIds = attachedFileIds.filter(id => id !== Number(fileDto.id));
+      });
+    }
+
+    if (!attachedFileIds.includes(Number(fileDto.id))) {
+      attachedFileIds.push(Number(fileDto.id));
+    }
+
+    showToast(`✅ ${file.name} 업로드 완료 (ID: ${fileDto.id})`);
+  } catch(e) {
+    showToast('❌ 업로드 실패: ' + e.message, 'danger');
+  }
+}
+
+function addRefFile(sel) {
+  const id = sel.value;
+  const name = sel.options[sel.selectedIndex].text;
+  if (!id || attachedFileIds.includes(Number(id))) { sel.value = ''; return; }
+  attachedFileIds.push(Number(id));
+  addChip('📄 ' + name, () => { attachedFileIds = attachedFileIds.filter(f => f !== Number(id)); });
+  sel.value = '';
+}
+
+function addChip(label, onRemove) {
+  const chips = document.getElementById('attachedChips');
+  const span = document.createElement('span');
+  span.className = 'attach-chip';
+  span.innerHTML = `<span>${label}</span><span class="rm" title="제거">✕</span>`;
+  span.querySelector('.rm').addEventListener('click', () => { span.remove(); onRemove(); });
+  chips.appendChild(span);
+}
+
+function displayRefImagesBadge(refImages) {
+  const chips = document.getElementById('attachedChips');
+  const existing = chips.querySelector('.ref-image-badge');
+  if (existing) existing.remove();
+  if (!refImages || refImages.length === 0) return;
+  const span = document.createElement('span');
+  span.className = 'attach-chip ref-image-badge';
+  span.style.cssText = 'background:#e3f2fd;color:#1565c0;border-color:#90caf9';
+  span.innerHTML = `<span>💾 참고 이미지 ${refImages.length}개 (저장됨)</span><span class="rm" title="저장된 참고 이미지 모두 삭제">✕</span>`;
+  span.querySelector('.rm').addEventListener('click', async () => {
+    if (!currentPageId) return;
+    if (!confirm(`저장된 참고 이미지 ${refImages.length}개를 삭제하시겠습니까?`)) return;
+    try {
+      const r = await fetch(`/api/pages/${currentPageId}/reference-images`, {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ images: [] })
+      });
+      if (r.ok) { span.remove(); showToast('참고 이미지가 삭제되었습니다.'); }
+      else showToast('삭제 실패: ' + r.status, 'danger');
+    } catch(e) { showToast('삭제 오류: ' + e.message, 'danger'); }
+  });
+  chips.insertBefore(span, chips.firstChild);
+}
+
+function clearAttach() {
+  attachedImages = []; attachedFileIds = [];
+  document.getElementById('attachedChips').innerHTML = '';
+}
+
+// ── UI 헬퍼 ─────────────────────────────────────────
+function appendBubble(role, content, model, streaming = false) {
+  const box = document.getElementById('chatMessages');
+  const wrap = document.createElement('div');
+  wrap.style.display = 'flex';
+  wrap.style.flexDirection = 'column';
+  wrap.style.alignItems = role === 'user' ? 'flex-end' : 'flex-start';
+  const bubble = document.createElement('div');
+  bubble.className = `msg-bubble ${role}${streaming ? ' streaming' : ''}`;
+  const content_el = document.createElement('div');
+  content_el.className = 'msg-content';
+  content_el.textContent = content;
+  bubble.appendChild(content_el);
+  if (model) {
+    const meta = document.createElement('div');
+    meta.className = 'msg-meta';
+    meta.textContent = model;
+    bubble.appendChild(meta);
+  }
+  wrap.appendChild(bubble);
+  box.appendChild(wrap);
+  box.scrollTop = box.scrollHeight;
+  return bubble;
+}
+
+function setBusy(val) {
+  busy = val;
+  document.getElementById('btnSend').disabled = val;
+  document.getElementById('btnGenerate').disabled = val;
+  document.getElementById('msgInput').disabled = val;
+}
+
+// ── 진행 단계 정의 ────────────────────────────────
+const HTML_PHASES = [
+  { trigger: '<!DOCTYPE',  label: '🏗️ HTML 기본 구조 작성 중...',   progress: 5  },
+  { trigger: '<head',      label: '⚙️ 헤더 설정 중...',              progress: 10 },
+  { trigger: '@import',    label: '🔤 폰트 로딩 중...',              progress: 15 },
+  { trigger: '<style',     label: '🎨 스타일 디자인 중...',          progress: 25 },
+  { trigger: ':root',      label: '🎨 색상 테마 적용 중...',         progress: 32 },
+  { trigger: '</style',    label: '✏️ 스타일 완료, 본문 작성 시작',  progress: 42 },
+  { trigger: '<body',      label: '📄 페이지 본문 작성 중...',       progress: 47 },
+  { trigger: '<header',    label: '🔝 헤더 섹션 구성 중...',         progress: 53 },
+  { trigger: '<main',      label: '📑 메인 콘텐츠 작성 중...',      progress: 62 },
+  { trigger: '<footer',    label: '🔚 푸터 작성 중...',              progress: 83 },
+  { trigger: '<script',    label: '⚡ 인터랙션 스크립트 작성 중...', progress: 91 },
+  { trigger: '</html>',    label: '✅ HTML 마무리 중...',            progress: 98 },
+];
+
+let phaseCurrentIndex = -1;
+let phaseAccumulated  = '';
+let phaseLastUpdated  = 0;
+
+function resetPhaseState() {
+  phaseCurrentIndex = -1;
+  phaseAccumulated  = '';
+  phaseLastUpdated  = 0;
+  const bar   = document.getElementById('loadingProgressBar');
+  const label = document.getElementById('loadingPhaseLabel');
+  if (bar)   { bar.style.width = '0%'; bar.style.background = 'linear-gradient(90deg,#667eea,#764ba2)'; }
+  if (label) label.textContent = 'HTML 생성 준비 중...';
+}
+
+function detectPhase(newToken) {
+  phaseAccumulated += newToken;
+  const now = Date.now();
+  if (now - phaseLastUpdated < 50) return;
+
+  for (let i = phaseCurrentIndex + 1; i < HTML_PHASES.length; i++) {
+    if (phaseAccumulated.includes(HTML_PHASES[i].trigger)) {
+      phaseCurrentIndex = i;
+      phaseLastUpdated  = now;
+      const phase = HTML_PHASES[i];
+      const label = document.getElementById('loadingPhaseLabel');
+      const bar   = document.getElementById('loadingProgressBar');
+      if (label) label.textContent = phase.label;
+      if (bar)   bar.style.width   = phase.progress + '%';
+      break;
+    }
+  }
+}
+
+let _loadingTimer = null;
+let _loadingStartMs = 0;
+
+function setLoading(show, text) {
+  busy = show;
+  const ov = document.getElementById('loadingOverlay');
+  if (!ov) return;
+  ov.classList.toggle('show', show);
+  const frame = document.getElementById('previewFrame');
+  frame.style.display = show ? 'none' : '';
+  if (text) document.getElementById('loadingSubtext').textContent = text;
+  setBusy(show);
+
+  if (show) {
+    _loadingStartMs = Date.now();
+    document.getElementById('loadingElapsed').textContent = '0s';
+    document.getElementById('loadingTokens').textContent = '0';
+    document.getElementById('loadingPreviewFrame').srcdoc = '';
+    clearInterval(_loadingTimer);
+    _loadingTimer = setInterval(() => {
+      const sec = Math.floor((Date.now() - _loadingStartMs) / 1000);
+      document.getElementById('loadingElapsed').textContent = sec + 's';
+    }, 500);
+  } else {
+    clearInterval(_loadingTimer);
+    _loadingTimer = null;
+  }
+}
+
+function setSaveIndicator(text) {
+  document.getElementById('saveIndicator').textContent = text;
+}
+
+function toggleSidebar() {
+  document.getElementById('pageSidebar').classList.toggle('collapsed');
+}
+
+function toggleChat() {
+  document.getElementById('chatPanel').classList.toggle('collapsed');
+}
+
+// ── 입력 히스토리 ─────────────────────────────────────
+const INPUT_HISTORY_KEY = 'pb_input_history';
+let inputHistory = JSON.parse(localStorage.getItem(INPUT_HISTORY_KEY) || '[]');
+let historyIndex = -1;
+let currentDraft = '';
+
+function saveInputHistory(msg) {
+  if (!msg) return;
+  inputHistory = inputHistory.filter(h => h !== msg);
+  inputHistory.unshift(msg);
+  if (inputHistory.length > 100) inputHistory = inputHistory.slice(0, 100);
+  localStorage.setItem(INPUT_HISTORY_KEY, JSON.stringify(inputHistory));
+  historyIndex = -1;
+}
+
+function handleKey(e) {
+  const ta = document.getElementById('msgInput');
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendChat();
+    historyIndex = -1;
+    return;
+  }
+  if (e.key === 'ArrowUp') {
+    const lines = ta.value.split('\n');
+    const atFirstLine = ta.selectionStart <= lines[0].length;
+    if (!atFirstLine) return;
+    e.preventDefault();
+    if (historyIndex === -1) currentDraft = ta.value;
+    if (historyIndex < inputHistory.length - 1) {
+      historyIndex++;
+      ta.value = inputHistory[historyIndex];
+      ta.setSelectionRange(0, 0);
+    }
+    return;
+  }
+  if (e.key === 'ArrowDown') {
+    if (historyIndex === -1) return;
+    e.preventDefault();
+    historyIndex--;
+    ta.value = historyIndex === -1 ? currentDraft : inputHistory[historyIndex];
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+    return;
+  }
+  if (historyIndex !== -1 && e.key.length === 1) historyIndex = -1;
+}
+
+function showToast(msg, type = 'success') {
+  const toast = document.getElementById('toast');
+  toast.className = `toast align-items-center text-white border-0 bg-${type}`;
+  document.getElementById('toastMsg').textContent = msg;
+  new bootstrap.Toast(toast, {delay: 3000}).show();
+}
+
+// 에러 메시지 파싱 → 한국어 설명
+function getFriendlyErrorInfo(errorMsg) {
+  if (!errorMsg) return null;
+  const s = errorMsg;
+
+  if (s.includes('429') || s.includes('RESOURCE_EXHAUSTED') || s.includes('quota') || s.includes('rate') || s.includes('Rate')) {
+    const m = s.match(/retry in (\d+(?:\.\d+)?)s/i);
+    const sec = m ? Math.ceil(parseFloat(m[1])) : null;
+    return {
+      icon: '⏱️', color: '#fff3cd', border: '#ffc107', textColor: '#856404',
+      title: 'API 호출 한도 초과 (429)',
+      desc: 'Gemini 무료 티어의 분당 요청 한도를 초과했습니다.',
+      action: sec ? ('약 ' + sec + '초 후 재시도하세요.') : '잠시 후(30초~1분) 재시도하세요.',
+      tip: '💡 다른 모델(Gemini 2.0 Flash)로 전환하면 별도 한도를 사용합니다.'
+    };
+  }
+  if (s.includes('401') || s.includes('API_KEY_INVALID') || s.includes('UNAUTHENTICATED')) {
+    return {
+      icon: '🔑', color: '#f8d7da', border: '#f5c2c7', textColor: '#842029',
+      title: 'API 키 인증 오류 (401)',
+      desc: 'Gemini API 키가 유효하지 않거나 만료되었습니다.',
+      action: '.env 파일의 API 키를 확인하고 서버를 재시작하세요.',
+      tip: null
+    };
+  }
+  if (s.includes('503') || s.includes('Service Unavailable') || s.includes('UNAVAILABLE')) {
+    return {
+      icon: '🔌', color: '#fff3cd', border: '#ffc107', textColor: '#856404',
+      title: 'AI 서비스 일시 중단 (503)',
+      desc: 'Gemini API 서버가 일시적으로 응답하지 않습니다.',
+      action: '30초~1분 후 다시 시도해주세요.',
+      tip: null
+    };
+  }
+  if (s.includes('500') || s.includes('Internal Server Error')) {
+    return {
+      icon: '🔧', color: '#f8d7da', border: '#f5c2c7', textColor: '#842029',
+      title: '서버 내부 오류 (500)',
+      desc: '서버에서 예상치 못한 오류가 발생했습니다.',
+      action: '페이지를 새로고침하거나 다시 시도해주세요.',
+      tip: null
+    };
+  }
+  if (s.includes('INVALID_ARGUMENT') || s.includes('400')) {
+    return {
+      icon: '⚠️', color: '#f8d7da', border: '#f5c2c7', textColor: '#842029',
+      title: '잘못된 요청 (400)',
+      desc: '요청 형식이 올바르지 않습니다. 첨부 이미지가 너무 크거나 입력이 너무 길 수 있습니다.',
+      action: '첨부 이미지를 제거하거나 요청을 짧게 줄여 다시 시도하세요.',
+      tip: null
+    };
+  }
+  return null;
+}
+
+function showErrorModal(title, errorMsg) {
+  let modal = document.getElementById('errorModal');
+  if (!modal) {
+    const modalHtml = `
+      <div class="modal fade" id="errorModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-scrollable">
+          <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+              <h5 class="modal-title" id="errorModalTitle">오류</h5>
+              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+              <div id="errorFriendlyBanner" style="display:none;border-radius:8px;padding:12px 14px;margin-bottom:12px;font-size:0.85rem;line-height:1.6"></div>
+              <details open>
+                <summary style="cursor:pointer;font-size:0.78rem;color:#888;margin-bottom:6px">원본 오류 메시지 (클릭하여 접기)</summary>
+                <div style="background:#f8f9fa;padding:10px;border-radius:6px;max-height:200px;overflow-y:auto;word-break:break-all;font-family:monospace;font-size:0.78rem;line-height:1.5">
+                  <span id="errorModalBody">오류 메시지</span>
+                </div>
+              </details>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-outline-secondary btn-sm" onclick="copyErrorMessage()">
+                <i class="fas fa-copy me-1"></i>복사
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">
+                <i class="fas fa-times me-1"></i>닫기
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    modal = document.getElementById('errorModal');
+  }
+
+  const info = getFriendlyErrorInfo(errorMsg);
+  const banner = document.getElementById('errorFriendlyBanner');
+  if (info) {
+    banner.style.display = '';
+    banner.style.background = info.color;
+    banner.style.border = '1px solid ' + info.border;
+    banner.style.color = info.textColor;
+    banner.innerHTML =
+      '<div style="font-weight:700;font-size:0.9rem;margin-bottom:4px">' + info.icon + ' ' + info.title + '</div>' +
+      '<div>' + info.desc + '</div>' +
+      '<div style="margin-top:6px;font-weight:600">→ ' + info.action + '</div>' +
+      (info.tip ? '<div style="margin-top:6px;opacity:0.85">' + info.tip + '</div>' : '');
+  } else {
+    banner.style.display = 'none';
+  }
+
+  document.getElementById('errorModalTitle').textContent = title;
+  document.getElementById('errorModalBody').textContent = errorMsg;
+  new bootstrap.Modal(modal, {keyboard: true, backdrop: true}).show();
+  window.lastErrorMessage = errorMsg;
+}
+
+function copyErrorMessage() {
+  const msg = window.lastErrorMessage || '';
+  navigator.clipboard.writeText(msg).then(() => {
+    showToast('✅ 오류 메시지가 복사되었습니다.');
+  }).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = msg;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('✅ 오류 메시지가 복사되었습니다.');
+  });
+}
+
+let geminiUsageCache = {};
+
+async function loadUsage() {
+  try {
+    const r = await fetch('/api/chat/gemini-usage', {cache: 'no-store'});
+    geminiUsageCache = await r.json();
+    showUsageForModel(selectedModel);
+  } catch(e) {
+    document.getElementById('usageBadge').textContent = '사용량 조회 실패';
+  }
+}
+
+function showUsageForModel(modelId) {
+  const badge = document.getElementById('usageBadge');
+  const info = geminiUsageCache[modelId];
+  if (!info) {
+    badge.textContent = '오늘 0회 사용';
+    badge.className = 'badge bg-success';
+    return;
+  }
+  const pct = info.used / info.limit;
+  badge.textContent = `오늘 ${info.used}/${info.limit}회`;
+  badge.className = pct >= 0.9 ? 'badge bg-danger'
+                  : pct >= 0.7 ? 'badge bg-warning text-dark'
+                  :              'badge bg-success';
+}
+
+// ── 버전 이력 모달 ─────────────────────────────────────
+let versionList = [];
+let selectedVersionMsgId = null;
+let selectedVersionIndex = null;
+
+async function openVersionModal() {
+  if (!currentPageId) return showToast('페이지를 먼저 선택해주세요.', 'warning');
+  try {
+    const res = await fetch(`/api/pages/${currentPageId}/versions`);
+    versionList = await res.json();
+    const listEl = document.getElementById('versionListItems');
+    document.getElementById('versionPageName').textContent = '현재 페이지';
+    document.getElementById('btnApplyVersion').disabled = true;
+    document.getElementById('versionInfoBar').textContent = '버전을 선택하세요';
+    document.getElementById('versionPreviewFrame').srcdoc = '';
+
+    if (versionList.length === 0) {
+      listEl.innerHTML = '<div class="text-center text-muted py-4" style="font-size:0.82rem">아직 저장된 버전이 없습니다.</div>';
+    } else if (versionList.length === 1) {
+      listEl.innerHTML = renderVersionCard(versionList[0], 0, true);
+      previewVersion(versionList[0].id, 0);
+      document.getElementById('versionApplyInfo').textContent = '현재 유일한 버전입니다.';
+    } else {
+      listEl.innerHTML = versionList.map((v, i) => renderVersionCard(v, i, false)).join('');
+      previewVersion(versionList[0].id, 0);
+    }
+    new bootstrap.Modal(document.getElementById('versionModal')).show();
+  } catch(e) {
+    showToast('버전 목록 로드 실패: ' + e.message, 'danger');
+  }
+}
+
+function renderVersionCard(v, idx, isCurrent) {
+  const vNum = versionList.length - idx;
+  const date = v.created_at ? v.created_at.substring(0, 16).replace('T', ' ') : '';
+  const model = v.model_name || '알 수 없음';
+  const concept = v.ai_concept ? `<div style="color:#888;font-size:0.7rem;margin-top:2px">${v.ai_concept.substring(0, 50)}</div>` : '';
+  const label = isCurrent ? '<span class="badge bg-primary ms-1" style="font-size:0.65rem">현재</span>' : '';
+  return `<div class="version-card" data-id="${v.id}" data-idx="${idx}" onclick="previewVersion('${v.id}', ${idx})"
+         style="padding:9px 10px;border-radius:6px;cursor:pointer;margin-bottom:4px;border:1px solid #e0e0e0;background:#fff;transition:background 0.15s">
+    <div style="font-weight:600;font-size:0.82rem">v${vNum}${label}</div>
+    <div style="color:#888;font-size:0.73rem">${date}</div>
+    <div style="color:#666;font-size:0.73rem">${model}</div>${concept}</div>`;
+}
+
+async function previewVersion(msgId, idx) {
+  document.querySelectorAll('.version-card').forEach(el => {
+    el.style.background = el.dataset.idx == idx ? '#e8eaf6' : '#fff';
+  });
+  selectedVersionMsgId = msgId;
+  selectedVersionIndex = idx;
+  try {
+    const res = await fetch(`/api/pages/${currentPageId}/versions/${msgId}`);
+    const data = await res.json();
+    document.getElementById('versionPreviewFrame').srcdoc = data.html || '';
+    const v = versionList[idx];
+    const vNum = versionList.length - idx;
+    const isCurr = idx === 0;
+    document.getElementById('versionInfoBar').innerHTML = `<strong>v${vNum}</strong> &nbsp;·&nbsp; ${v.model_name || '—'} &nbsp;·&nbsp; ${v.created_at?.substring(0,16).replace('T',' ') || '—'}${isCurr ? ' &nbsp;<span class="badge bg-primary" style="font-size:0.65rem">현재 버전</span>' : ''}`;
+    const applyBtn = document.getElementById('btnApplyVersion');
+    const applyInfo = document.getElementById('versionApplyInfo');
+    if (isCurr) {
+      applyBtn.disabled = true;
+      applyInfo.textContent = '현재 적용된 버전입니다.';
+    } else {
+      applyBtn.disabled = false;
+      applyInfo.textContent = `v${vNum}을 현재 버전으로 적용합니다.`;
+    }
+  } catch(e) {
+    showToast('버전 미리보기 로드 실패', 'danger');
+  }
+}
+
+async function applyVersion() {
+  if (!selectedVersionMsgId) return;
+  try {
+    await fetch(`/api/pages/${currentPageId}/versions/${selectedVersionMsgId}/publish`, {method:'POST'});
+    bootstrap.Modal.getInstance(document.getElementById('versionModal')).hide();
+    loadPreview(currentPageId);
+    showToast('✅ 버전이 적용되었습니다.');
+  } catch(e) {
+    showToast('버전 적용 실패: ' + e.message, 'danger');
+  }
+}
+
+// ── 페이지 가져오기 ─────────────────────────────────────
+let importSelectedPageId = null;
+let importPageListData = [];
+
+async function loadImportProjectList() {
+  try {
+    const res = await fetch('/api/projects');
+    const projects = await res.json();
+    const select = document.getElementById('importProjectSelect');
+    select.innerHTML = '<option value="">-- 프로젝트를 선택하세요 --</option>';
+    projects.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.id;
+      const isCurrent = p.id === PROJECT_ID;
+      opt.textContent = p.name + (isCurrent ? ' (현재)' : '') + (p.page_count ? ` (${p.page_count}페이지)` : '');
+      select.appendChild(opt);
+    });
+    document.getElementById('importPageList').innerHTML = '<div class="text-center text-muted py-4" style="grid-column:1/-1;font-size:0.82rem">프로젝트를 선택하면 페이지 목록이 표시됩니다.</div>';
+    importSelectedPageId = null;
+    document.getElementById('btnConfirmImport').disabled = true;
+    document.getElementById('importPreviewWrap').style.display = 'none';
+  } catch(e) {
+    showToast('프로젝트 목록 로드 실패', 'danger');
+  }
+}
+
+async function loadImportPageList(projectId) {
+  if (!projectId) return;
+  const listEl = document.getElementById('importPageList');
+  listEl.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:20px;color:#aaa">로딩 중...</div>';
+  importSelectedPageId = null;
+  document.getElementById('btnConfirmImport').disabled = true;
+  document.getElementById('importPreviewWrap').style.display = 'none';
+  try {
+    const res = await fetch(`/api/projects/${projectId}`);
+    const data = await res.json();
+    const pages = data.pages || [];
+    importPageListData = pages;
+    if (pages.length === 0) {
+      listEl.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:20px;color:#aaa;font-size:0.82rem">이 프로젝트에 페이지가 없습니다.</div>';
+      return;
+    }
+    listEl.innerHTML = pages.map((p, idx) => `<div class="import-page-card" data-id="${p.id}" data-idx="${idx}" onclick="selectImportPage(${idx}, this)" style="border:2px solid #e0e0e0;border-radius:8px;overflow:hidden;cursor:pointer;transition:border-color 0.15s">
+      <div style="height:100px;overflow:hidden;background:#f8f9fa;pointer-events:none;position:relative">
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:0.75rem;color:#999">미리보기 로딩...</div>
+      </div>
+      <div style="padding:6px 8px;font-size:0.75rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.title || p.page_name || '제목 없음'}</div></div>`).join('');
+    setTimeout(() => {
+      pages.forEach((p, idx) => {
+        const card = listEl.querySelector(`[data-idx="${idx}"] > div:first-child`);
+        if (!card) return;
+        if (p.html_content && (p.html_content.includes('</html>') || p.html_content.includes('</HTML>'))) {
+          card.innerHTML = '<iframe style="position:absolute;top:0;left:0;width:200%;height:200%;transform:scale(0.5);transform-origin:top left;border:none;pointer-events:none" sandbox="allow-scripts allow-same-origin"></iframe>';
+          const iframe = card.querySelector('iframe');
+          if (iframe) iframe.srcdoc = p.html_content;
+        } else if (p.html_content && p.html_content.trim() !== '<!-- 빈 페이지 -->') {
+          card.innerHTML = `<div style="font-size:0.65rem;color:#555;padding:4px;text-align:left;line-height:1.3;overflow:hidden;height:100%"><code>${p.html_content.substring(0, 300).replace(/</g,'&lt;')}</code></div>`;
+        } else {
+          card.innerHTML = `<div style="color:#bbb;font-size:0.72rem;text-align:center;padding-top:30px">빈 페이지</div>`;
+        }
+      });
+    }, 100);
+  } catch(e) {
+    listEl.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:20px;color:#e00;font-size:0.82rem">로드 실패</div>';
+  }
+}
+
+function selectImportPage(pageIdx, el) {
+  document.querySelectorAll('.import-page-card').forEach(c => c.style.borderColor = '#e0e0e0');
+  el.style.borderColor = '#667eea';
+  const page = importPageListData[pageIdx];
+  if (!page) return;
+  importSelectedPageId = page.id;
+  document.getElementById('btnConfirmImport').disabled = false;
+  const previewFrame = document.getElementById('importPreviewFrame');
+  previewFrame.srcdoc = page.html_content || '';
+  document.getElementById('importPreviewWrap').style.display = '';
+}
+
+async function confirmImportPage() {
+  if (!importSelectedPageId) return;
+  try {
+    const res = await fetch(`/api/projects/${PROJECT_ID}/import-page/${importSelectedPageId}`, {method:'POST'});
+    if (!res.ok) throw new Error('서버 오류');
+    const projRes = await fetch(`/api/projects/${PROJECT_ID}`);
+    const updatedProject = await projRes.json();
+    project = updatedProject;
+    renderPageList();
+    const modal = bootstrap.Modal.getInstance(document.getElementById('addPageModal'));
+    if (modal) modal.hide();
+    showToast('✅ 페이지를 가져왔습니다.');
+    const newPage = updatedProject.pages[updatedProject.pages.length - 1];
+    if (newPage) setTimeout(function() { selectPage(newPage.id, newPage.uuid); }, 150);
+  } catch(e) {
+    showToast('가져오기 실패: ' + e.message, 'danger');
+  }
+}
+
+async function confirmAddNewPage() {
+  const name = document.getElementById('newPageNameInput').value.trim();
+  if (!name) return showToast('페이지 이름을 입력해주세요.', 'warning');
+  try {
+    const res = await fetch(`/api/projects/${PROJECT_ID}/pages`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({page_name: name})
+    });
+    if (!res.ok) throw new Error('서버 오류');
+    const updatedProject = await res.json();
+    project = updatedProject;
+    document.getElementById('newPageNameInput').value = '';
+    renderPageList();
+    const modal = bootstrap.Modal.getInstance(document.getElementById('addPageModal'));
+    if (modal) modal.hide();
+    showToast('✅ 페이지가 추가되었습니다.');
+    const newPage = updatedProject.pages[updatedProject.pages.length - 1];
+    if (newPage) setTimeout(function() { selectPage(newPage.id, newPage.uuid); }, 150);
+  } catch(e) {
+    showToast('페이지 추가 실패: ' + e.message, 'danger');
+  }
+}
+</script>
+</body>
+</html>
